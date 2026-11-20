@@ -12,9 +12,9 @@ public class LeaveAuto extends OpMode {
     private DcMotor leftBackDrive;
     private DcMotor rightBackDrive;
 
-    private float DriveTime = 0.5f;
-    private float RunTime = 0f;
-    private float StartTime = 0f;
+    private double DriveTime = 0.5f;
+    private double RunTime = 0f;
+    private double StartTime = 0f;
     private final double DRIVE_POWER_SCALE = 1.0;
 
     double leftFrontPower;
@@ -34,16 +34,21 @@ public class LeaveAuto extends OpMode {
         leftBackDrive.setDirection(DcMotor.Direction.REVERSE);
         rightBackDrive.setDirection(DcMotor.Direction.FORWARD);
 
+        leftFrontDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        rightFrontDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        leftBackDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        rightBackDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+
     }
 
     @Override
     public void start(){
-        StartTime = System.currentTimeMillis() / 1000.0f;
+        StartTime = System.currentTimeMillis() / 1000.0;
     }
 
     @Override
     public void loop() {
-        RunTime = (System.currentTimeMillis() / 1000.0f) - StartTime;
+        RunTime = (System.currentTimeMillis() / 1000.0) - StartTime;
         if(RunTime < DriveTime){
             mecanumDrive(-1, 0, 0);
         } else {
