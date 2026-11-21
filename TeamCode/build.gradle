@@ -1,3 +1,15 @@
+buildscript {
+    repositories {
+        mavenCentral()
+        google()
+        maven {
+            url "https://repo.dairy.foundation/releases"
+        }
+    }
+    dependencies {
+        classpath "dev.frozenmilk:Load:0.3.2"
+    }
+}
 apply plugin: 'com.android.application'
 
 //
@@ -12,18 +24,7 @@ apply plugin: 'com.android.application'
 
 // Custom definitions may go here
 
-buildscript {
-    repositories {
-        mavenCentral()
-        google()
-        maven {
-            url "https://repo.dairy.foundation/releases"
-        }
-    }
-    dependencies {
-        classpath "dev.frozenmilk:Load:0.2.4"
-    }
-}
+
 
 apply from: '../build.common.gradle'
 apply from: '../build.dependencies.gradle'
@@ -45,14 +46,16 @@ repositories {
     maven {
         url = "https://repo.dairy.foundation/releases"
     }
+    maven {
+        url = "https://mymaven.bylazar.com/releases"
+    }
 }
 
 dependencies {
 
-    implementation 'com.pedropathing:revhub:3.0.2'
-    implementation 'com.pedropathing:tuning:1.0.0'
 //    implementation("dev.frozenmilk.sinister:Sloth:0.3.2")
-//    implementation("com.bylazar.sloth:fullpanels:0.3.2+1.0.13")
+//    implementation("com.acmerobotics.slothboard:dashboard:0.3.2+0.6.0")
+    implementation("dev.frozenmilk.sinister:Sloth:0.3.2")
 
     implementation project(':FtcRobotController')
 
