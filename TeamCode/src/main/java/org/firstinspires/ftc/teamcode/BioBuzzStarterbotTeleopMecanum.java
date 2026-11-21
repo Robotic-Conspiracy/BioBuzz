@@ -59,9 +59,9 @@ import static com.qualcomm.robotcore.hardware.DcMotor.ZeroPowerBehavior.BRAKE;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import com.acmerobotics.dashboard.FtcDashboard;
-import com.acmerobotics.dashboard.config.ValueProvider;
-import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
+//import com.acmerobotics.dashboard.FtcDashboard;
+//import com.acmerobotics.dashboard.config.ValueProvider;
+//import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import org.firstinspires.ftc.ftccommon.external.OnCreate;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -178,7 +178,7 @@ public class BioBuzzStarterbotTeleopMecanum extends OpMode {
         }
         driveMode = (savedMode == 1 || savedMode == 2) ? savedMode : 0;
 
-        telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
+        //telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
         /*
          * Initialize the hardware variables. Note that the strings used here as parameters
          * to 'get' must correspond to the names assigned during the robot configuration
@@ -424,43 +424,43 @@ public class BioBuzzStarterbotTeleopMecanum extends OpMode {
     public static void onRobotCreate(Context context) {
         final SharedPreferences p = context.getSharedPreferences("biobuzz", Context.MODE_PRIVATE);
         restoreTuning(p);
-        try {
-            FtcDashboard dash = FtcDashboard.getInstance();
-            String cat = BioBuzzStarterbotTeleopMecanum.class.getSimpleName();
-            dash.addConfigVariable(cat, "DRIVE_POWER_SCALE", new ValueProvider<Double>() {
-                @Override public Double get() { return DRIVE_POWER_SCALE; }
-                @Override public void set(Double value) { DRIVE_POWER_SCALE = value; saveTuning(p); }
-            });
-            dash.addConfigVariable(cat, "DRIVE_DEADZONE", new ValueProvider<Double>() {
-                @Override public Double get() { return DRIVE_DEADZONE; }
-                @Override public void set(Double value) { DRIVE_DEADZONE = value; saveTuning(p); }
-            });
-            dash.addConfigVariable(cat, "LAUNCHER_TARGET_VELOCITY", new ValueProvider<Integer>() {
-                @Override public Integer get() { return LAUNCHER_TARGET_VELOCITY; }
-                @Override public void set(Integer value) { LAUNCHER_TARGET_VELOCITY = value; saveTuning(p); }
-            });
-            dash.addConfigVariable(cat, "WINDMILL_POWER", new ValueProvider<Double>() {
-                @Override public Double get() { return WINDMILL_POWER; }
-                @Override public void set(Double value) { WINDMILL_POWER = value; saveTuning(p); }
-            });
-            dash.addConfigVariable(cat, "WINDMILL_180_DEG_MS", new ValueProvider<Long>() {
-                @Override public Long get() { return WINDMILL_180_DEG_MS; }
-                @Override public void set(Long value) { WINDMILL_180_DEG_MS = value; saveTuning(p); }
-            });
-            dash.addConfigVariable(cat, "NOMINAL_VOLTAGE", new ValueProvider<Double>() {
-                @Override public Double get() { return NOMINAL_VOLTAGE; }
-                @Override public void set(Double value) { NOMINAL_VOLTAGE = inRangeOrDefault(value, 1, 24, DEF_NOMINAL_VOLTAGE); saveTuning(p); }
-            });
-            dash.addConfigVariable(cat, "WINDMILL_PAUSE_MS", new ValueProvider<Long>() {
-                @Override public Long get() { return WINDMILL_PAUSE_MS; }
-                @Override public void set(Long value) { WINDMILL_PAUSE_MS = value; saveTuning(p); }
-            });
-        } catch (Exception e) {
-            // honest failure mode: if this throws, the tuning items DON'T show up on the
-            // dashboard at all this run. The robot still drives with the restored/code
-            // values. Log it loud so it's diagnosable from the RC log.
-            android.util.Log.e("BioBuzz", "dashboard tuning hookup failed - tuning items will not appear", e);
-        }
+//        try {
+//            FtcDashboard dash = FtcDashboard.getInstance();
+//            String cat = BioBuzzStarterbotTeleopMecanum.class.getSimpleName();
+//            dash.addConfigVariable(cat, "DRIVE_POWER_SCALE", new ValueProvider<Double>() {
+//                @Override public Double get() { return DRIVE_POWER_SCALE; }
+//                @Override public void set(Double value) { DRIVE_POWER_SCALE = value; saveTuning(p); }
+//            });
+//            dash.addConfigVariable(cat, "DRIVE_DEADZONE", new ValueProvider<Double>() {
+//                @Override public Double get() { return DRIVE_DEADZONE; }
+//                @Override public void set(Double value) { DRIVE_DEADZONE = value; saveTuning(p); }
+//            });
+//            dash.addConfigVariable(cat, "LAUNCHER_TARGET_VELOCITY", new ValueProvider<Integer>() {
+//                @Override public Integer get() { return LAUNCHER_TARGET_VELOCITY; }
+//                @Override public void set(Integer value) { LAUNCHER_TARGET_VELOCITY = value; saveTuning(p); }
+//            });
+//            dash.addConfigVariable(cat, "WINDMILL_POWER", new ValueProvider<Double>() {
+//                @Override public Double get() { return WINDMILL_POWER; }
+//                @Override public void set(Double value) { WINDMILL_POWER = value; saveTuning(p); }
+//            });
+//            dash.addConfigVariable(cat, "WINDMILL_180_DEG_MS", new ValueProvider<Long>() {
+//                @Override public Long get() { return WINDMILL_180_DEG_MS; }
+//                @Override public void set(Long value) { WINDMILL_180_DEG_MS = value; saveTuning(p); }
+//            });
+//            dash.addConfigVariable(cat, "NOMINAL_VOLTAGE", new ValueProvider<Double>() {
+//                @Override public Double get() { return NOMINAL_VOLTAGE; }
+//                @Override public void set(Double value) { NOMINAL_VOLTAGE = inRangeOrDefault(value, 1, 24, DEF_NOMINAL_VOLTAGE); saveTuning(p); }
+//            });
+//            dash.addConfigVariable(cat, "WINDMILL_PAUSE_MS", new ValueProvider<Long>() {
+//                @Override public Long get() { return WINDMILL_PAUSE_MS; }
+//                @Override public void set(Long value) { WINDMILL_PAUSE_MS = value; saveTuning(p); }
+//            });
+//        } catch (Exception e) {
+//            // honest failure mode: if this throws, the tuning items DON'T show up on the
+//            // dashboard at all this run. The robot still drives with the restored/code
+//            // values. Log it loud so it's diagnosable from the RC log.
+//            android.util.Log.e("BioBuzz", "dashboard tuning hookup failed - tuning items will not appear", e);
+//        }
     }
 
     /*
