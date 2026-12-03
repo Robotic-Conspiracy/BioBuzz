@@ -1,7 +1,11 @@
 package org.firstinspires.ftc.teamcode.pedro;
 
 import com.pedropathing.algorithm.Foresight;
+import com.pedropathing.algorithm.ForesightConfig;
+import com.pedropathing.controllers.Controller;
 import com.pedropathing.follower.Follower;
+import com.pedropathing.math.Matrix;
+import com.pedropathing.math.Vector2D;
 import com.pedropathing.revhub.drivetrains.Mecanum;
 import com.pedropathing.revhub.drivetrains.MecanumConfig;
 import com.pedropathing.revhub.localizers.PinpointConfig;
@@ -26,30 +30,58 @@ public class Constants {
         c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);
         c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
     });
+//    public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
+//        c.name.set("pinpoint");
+//        c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
+//        c.xPodOffset.set(-3.4052805262287773);
+//        c.yPodOffset.set(2.9645153856652926);
+//        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+//        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+//        c.globalDistanceUnit.set(DistanceUnit.INCH);
+//        c.offsetUnits.set(DistanceUnit.INCH);
+//    });
+public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
+    c.name.set("pinpoint");
+    c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
+    c.xPodOffset.set(3.3159607414185532);
+    c.yPodOffset.set(-4.535742331677534);
+    c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+    c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
+    c.globalDistanceUnit.set(DistanceUnit.INCH);
+    c.offsetUnits.set(DistanceUnit.INCH);
+});
 
-    public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
-        c.name.set("pinpoint");
-        c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-        c.xPodOffset.set(-110.5); // it might be 110.5 and not -110.5
-        c.yPodOffset.set(158.5);
-        c.offsetUnits.set(DistanceUnit.MM);
-        c.globalDistanceUnit.set(DistanceUnit.INCH);
-        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
-        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
-    });
-    @Tuner
-    public static Procedure tests() {
-        return new Tests(hardwareMap -> new Mecanum(hardwareMap, Constants.drivetrainConfig), null, null);
-    }
+    public static ForesightConfig foresightConfig = new ForesightConfig(
+            c -> {
+                Controller primaryTranslationalForward = Controller.proportional(0.2962864907347653);
+                Controller secondaryTranslationalForward = Controller.proportional(0.10946994140565533);
+                Controller primaryTranslationalLateral = Controller.proportional(0.3634625037096668);
+                Controller secondaryTranslationalLateral = Controller.proportional(0.13428968322375617);
+
+                c.forwardTranslational.set(Controller.piecewise(secondaryTranslationalForward).put(2.5, primaryTranslationalForward));
+                c.strafeTranslational.set(Controller.piecewise(secondaryTranslationalLateral).put(2.5, primaryTranslationalLateral));
+
+                c.coast.set(Controller.proportionalFeedforward(0.012713405914650481));
+                c.brake.set(Controller.proportionalFeedforward(0.010806395027452908));
+
+                c.headingFeedback.set(Controller.proportional(5.093310551201931));
+                c.headingBrakeCoefficients.set(Vector2D.cartesian(0.056175535781180924, 0.0061708110833024014));
+
+                c.linearBrakeCoefficients.set(Matrix.diag(0.09846534654814222, 0.1019423186012491));
+                c.quadraticBrakeCoefficients.set(Matrix.diag(0.0016114277114990304, 0.0013598432830729122));
+
+                c.maxAchievableForwardVelocity.set(77.81016691965146);
+                c.maxAchievableStrafeVelocity.set(62.102943958308686);
+                c.naturalForwardDeceleration.set(30.008020242950288);
+                c.naturalStrafeDeceleration.set(40.214427909644535);
+            }
+    );
+
     public static Follower create(HardwareMap h) {
-        return null;
+        return new Follower(
+                new PinpointLocalizer(h, localizerConfig),
+                new Mecanum(h, drivetrainConfig),
+                new Foresight(foresightConfig)
+        );
     }
-
-//    public static Follower create(HardwareMap h) {
-//        return new Follower(
-//                new PinpointLocalizer(h, localizerConfig),
-//                new Mecanum(h, drivetrainConfig),
-//                new Foresight(foresightConfig)
-//        );
-//    }
 }

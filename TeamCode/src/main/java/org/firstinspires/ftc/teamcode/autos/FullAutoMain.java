@@ -38,21 +38,23 @@ public abstract class FullAutoMain extends OpMode {
 
 
     // states
-    private ActionStates state = ActionStates.Parked;
+    private ActionStates state = ActionStates.Moving;
     private Paths currentPath = Paths.StartToShootPath;
 
     // timers
     final ElapsedTime intakeTimer = new ElapsedTime();
     final ElapsedTime shootTimer = new ElapsedTime();
+    private double shootStartTime = 0;
+    private double intakeStartTime = 0;
 
     // abstract methods
     public abstract Pose GetStartPath();
-    public abstract Path StartToShootPath();
-    public abstract Path ShootToFlowerPath1();
-    public abstract Path FlowerToShootPath1();
-    public abstract Path ShootToFlowerPath2();
-    public abstract Path FlowerToShootPath2();
-    public abstract Path ShootToPark();
+    public abstract Path startToShootPath();
+    public abstract Path shootToFlowerPath1();
+    public abstract Path flowerToShootPath1();
+    public abstract Path shootToFlowerPath2();
+    public abstract Path flowerToShootPath2();
+    public abstract Path shootToPark();
 
 
     // setup
@@ -90,6 +92,8 @@ public abstract class FullAutoMain extends OpMode {
         follower.update();
         updateMove();
         StaticData.currentPose = follower.pose();
+
+        panelsTelemetry.debug((System.currentTimeMillis() / 1000.0)-shootStartTime);
         panelsTelemetry.update(telemetry);
     }
 
@@ -98,27 +102,27 @@ public abstract class FullAutoMain extends OpMode {
 
         switch (currentPath){
             case StartToShootPath:
-                follower.follow(StartToShootPath());
+                follower.follow(startToShootPath());
                 toShootUpdate();
                 break;
             case ShootToFlowerPath1:
-                follower.follow(ShootToFlowerPath1());
+                follower.follow(shootToFlowerPath1());
                 toFlowerUpdate();
                 break;
             case FlowerToShootPath1:
-                follower.follow(FlowerToShootPath1());
+                follower.follow(flowerToShootPath1());
                 toShootUpdate();
                 break;
             case ShootToFlowerPath2:
-                follower.follow(ShootToFlowerPath2());
+                follower.follow(shootToFlowerPath2());
                 toFlowerUpdate();
                 break;
             case FlowerToShootPath2:
-                follower.follow(FlowerToShootPath2());
+                follower.follow(flowerToShootPath2());
                 toShootUpdate();
                 break;
             case ShootToPark:
-                follower.follow(ShootToPark());
+                follower.follow(shootToPark());
                 break;
             case Done:
                 break;
@@ -128,9 +132,9 @@ public abstract class FullAutoMain extends OpMode {
 
     // shooting
     public void updateShoot(){
-        launcher.setVelocity(1225);//around 2625 rpm   math: set_velocity * 60 / encoder_resolution(this is 28)
-        windmillServo.setPower(1);
-        if (shootTimer.seconds() >= 3){
+        launcher.setVelocity(1160);//around 2625 rpm   math: set_velocity * 60 / encoder_resolution(this is 28)
+        windmillServo.setPower(0.5);
+        if ((System.currentTimeMillis() / 1000.0)-shootStartTime >= 3){
             launcher.setVelocity(0);
             windmillServo.setPower(0);
             state = ActionStates.Parked;
@@ -140,9 +144,9 @@ public abstract class FullAutoMain extends OpMode {
     // intake
     public void updateIntake(){
         intake.setPower(1);
-
+        flowerIntake.setPosition(StaticData.extendedPosition);
         //TODO: find the start position and the active position for the flower intake servo
-        if (intakeTimer.seconds() >= 3){
+        if ((System.currentTimeMillis() / 1000.0)-intakeStartTime >= 3){;
             intake.setPower(0);
 
             state = ActionStates.Parked;
@@ -151,16 +155,18 @@ public abstract class FullAutoMain extends OpMode {
 
     public void toShootUpdate(){
         if(follower.remainingDistance() <= 25 || follower.atParametricEnd()){
-            launcher.setVelocity(1225);
+            launcher.setVelocity(1160);
         }
 
-        if(follower.atParametricEnd()){
+        if(follower.atParametricEnd() || follower.distanceToEndpoint() < 1.5){
             switch (state){
                 case Shooting:
                     updateShoot();
+
                     break;
                 case Moving:
-                    shootTimer.reset();
+                    shootStartTime = System.currentTimeMillis() / 1000.0;
+                    flowerIntake.setPosition(StaticData.foldedPosition);
                     state = ActionStates.Shooting;
                     break;
                 case Parked:
@@ -173,13 +179,13 @@ public abstract class FullAutoMain extends OpMode {
 
     public void toFlowerUpdate(){
 
-        if(follower.remainingDistance() <= 25 || follower.atParametricEnd()){
+        if(follower.distanceToEndpoint() <= 25 || follower.atParametricEnd()){
             switch (state){
                 case Intaking:
                     updateIntake();
                     break;
                 case Moving:
-                    intakeTimer.reset();
+                    intakeStartTime = System.currentTimeMillis() / 1000.0;
                     state = ActionStates.Intaking;
                     break;
                 case Parked:

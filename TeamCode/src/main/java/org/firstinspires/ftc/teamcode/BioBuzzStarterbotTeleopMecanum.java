@@ -116,7 +116,7 @@ public class BioBuzzStarterbotTeleopMecanum extends OpMode {
     // code defaults for the dashboard tuning, so we can tell a fresh default from a dashboard edit
     private static final double DEF_DRIVE_POWER_SCALE = 1.0;
     private static final double DEF_DRIVE_DEADZONE = 0.1;
-    private static final int DEF_LAUNCHER_TARGET_VELOCITY = 1225;
+    private static final int DEF_LAUNCHER_TARGET_VELOCITY = 1180;
     private static final double DEF_WINDMILL_POWER = 1.0;
     private static final long DEF_WINDMILL_180_DEG_MS = 500;
     private static final double DEF_NOMINAL_VOLTAGE = 12.5;
@@ -220,6 +220,7 @@ public class BioBuzzStarterbotTeleopMecanum extends OpMode {
         leftBackDrive.setZeroPowerBehavior(BRAKE);
         rightBackDrive.setZeroPowerBehavior(BRAKE);
         intake.setZeroPowerBehavior(BRAKE);
+        launcher.setZeroPowerBehavior(BRAKE);
 
         /*
          * Here we set our launcher to the RUN_USING_ENCODER runmode.
@@ -559,8 +560,21 @@ public class BioBuzzStarterbotTeleopMecanum extends OpMode {
 
     void launch() {
         // The launcher runs at target speed the whole teleop, bumper or not.
-        launcher.setVelocity(LAUNCHER_TARGET_VELOCITY);
-        windmillServo.setPower((gamepad1.right_bumper ? 1 : 0) - (gamepad1.left_bumper ? 1 : 0));
+        if(gamepad1.right_bumper){
+            launcher.setVelocity(LAUNCHER_TARGET_VELOCITY);
+        } else if(gamepad1.left_bumper){
+            launcher.setVelocity(-200);
+        } else {
+            launcher.setVelocity(0);
+        }
+        if(launcher.getVelocity() >= LAUNCHER_TARGET_VELOCITY - 30 && launcher.getVelocity() <= LAUNCHER_TARGET_VELOCITY + 30){
+            windmillServo.setPower(1);
+        } else if(launcher.getVelocity() < 0 && gamepad1.left_bumper) {
+            windmillServo.setPower(-1);
+        } else {
+            windmillServo.setPower(0);
+        }
+
         /*
          * Moves the windmill continuous servo in 180-degree increments continuously while held.
          * Dynamically adjusts turn duration based on battery voltage to maintain consistent 180° rotation.
