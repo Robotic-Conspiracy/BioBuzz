@@ -6,7 +6,6 @@ import com.bylazar.telemetry.TelemetryManager;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
-import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -46,6 +45,9 @@ public abstract class FullAutoMain extends OpMode {
     final ElapsedTime shootTimer = new ElapsedTime();
     private double shootStartTime = 0;
     private double intakeStartTime = 0;
+    private double lastActiveLauncherSpeed = 0;
+    private boolean closeToEnd = false;
+    private double startTime = 0;
 
     // abstract methods
     public abstract Pose GetStartPath();
@@ -57,9 +59,12 @@ public abstract class FullAutoMain extends OpMode {
     public abstract Path shootToPark();
 
 
+
+
     // setup
     private void init_launcher(){
         launcher = hardwareMap.get(DcMotorEx.class, StaticData.LAUNCHER_NAME);
+        launcher.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         launcher.setMode(StaticData.LAUNCHER_RUN_MODE);
         launcher.setPIDFCoefficients(StaticData.LAUNCHER_RUN_MODE, new PIDFCoefficients(StaticData.P, StaticData.I, StaticData.D, StaticData.F));
 
@@ -81,7 +86,7 @@ public abstract class FullAutoMain extends OpMode {
         init_launcher();
         init_intake();
         follower = Constants.create(hardwareMap);
-
+        startTime = System.currentTimeMillis() / 1000.0;
         follower.setPose(GetStartPath());
 
     }
@@ -89,17 +94,22 @@ public abstract class FullAutoMain extends OpMode {
     // main loop
     @Override
     public void loop(){
-        follower.update();
-        updateMove();
-        StaticData.currentPose = follower.pose();
+        if((System.currentTimeMillis()/1000.0) - startTime > 10){
+            follower.update();
+            updateMove();
+            StaticData.currentPose = follower.pose();
 
-        panelsTelemetry.debug((System.currentTimeMillis() / 1000.0)-shootStartTime);
-        panelsTelemetry.update(telemetry);
+            System.out.printf("state: %s%n", state);
+            System.out.println("current path: "+ currentPath.name());
+            System.out.println("distance to end: "+ follower.distanceToEndpoint());
+        }
+
+//        panelsTelemetry.debug((System.currentTimeMillis() / 1000.0)-shootStartTime);
+//        panelsTelemetry.update(telemetry);
     }
 
     // moving
     public void updateMove(){
-
         switch (currentPath){
             case StartToShootPath:
                 follower.follow(startToShootPath());
@@ -122,9 +132,11 @@ public abstract class FullAutoMain extends OpMode {
                 toShootUpdate();
                 break;
             case ShootToPark:
+                flowerIntake.setPosition(StaticData.foldedPosition);
                 follower.follow(shootToPark());
                 break;
             case Done:
+                flowerIntake.setPosition(StaticData.foldedPosition);
                 break;
         }
     }
@@ -133,11 +145,24 @@ public abstract class FullAutoMain extends OpMode {
     // shooting
     public void updateShoot(){
         launcher.setVelocity(1160);//around 2625 rpm   math: set_velocity * 60 / encoder_resolution(this is 28)
-        windmillServo.setPower(0.5);
-        if ((System.currentTimeMillis() / 1000.0)-shootStartTime >= 3){
+        if(launcher.getVelocity() >= 1160-20 && launcher.getVelocity() <= 1160+20) {
+            windmillServo.setPower(0.5);
+            lastActiveLauncherSpeed = launcher.getVelocity();
+        } else if (launcher.getVelocity()-lastActiveLauncherSpeed < -150){
+            lastActiveLauncherSpeed = 0;
+            windmillServo.setPower(0);
+        }
+
+        //TODO: convert all usages of time from checking seconds to ms and stop using doubles for this
+        double time = (System.currentTimeMillis() / 1000.0)-shootStartTime;
+        panelsTelemetry.addData("shoot time > 3", time >= 3.0);
+        panelsTelemetry.addData("shoot time", time);
+        panelsTelemetry.update(telemetry);
+        if (time >= 5.0){
             launcher.setVelocity(0);
             windmillServo.setPower(0);
-            state = ActionStates.Parked;
+            flowerIntake.setPosition(StaticData.extendedPosition);
+            state = ActionStates.Idle;
         }
     }
 
@@ -145,20 +170,16 @@ public abstract class FullAutoMain extends OpMode {
     public void updateIntake(){
         intake.setPower(1);
         flowerIntake.setPosition(StaticData.extendedPosition);
-        //TODO: find the start position and the active position for the flower intake servo
-        if ((System.currentTimeMillis() / 1000.0)-intakeStartTime >= 3){;
-            intake.setPower(0);
 
-            state = ActionStates.Parked;
+        if ((System.currentTimeMillis() / 1000.0)-intakeStartTime >= 3){;
+
+            state = ActionStates.Idle;
         }
     }
 
     public void toShootUpdate(){
-        if(follower.remainingDistance() <= 25 || follower.atParametricEnd()){
-            launcher.setVelocity(1160);
-        }
-
-        if(follower.atParametricEnd() || follower.distanceToEndpoint() < 1.5){
+        if(follower.atParametricEnd() || follower.distanceToEndpoint() < 1.5 || closeToEnd){
+            closeToEnd = true;
             switch (state){
                 case Shooting:
                     updateShoot();
@@ -169,7 +190,10 @@ public abstract class FullAutoMain extends OpMode {
                     flowerIntake.setPosition(StaticData.foldedPosition);
                     state = ActionStates.Shooting;
                     break;
-                case Parked:
+                case Idle:
+                    launcher.setVelocity(0);
+                    closeToEnd = false;
+                    System.out.println("Switching to next path");
                     state = ActionStates.Moving;
                     currentPath = currentPath.getNextPath();
                     break;
@@ -179,7 +203,7 @@ public abstract class FullAutoMain extends OpMode {
 
     public void toFlowerUpdate(){
 
-        if(follower.distanceToEndpoint() <= 25 || follower.atParametricEnd()){
+
             switch (state){
                 case Intaking:
                     updateIntake();
@@ -188,23 +212,25 @@ public abstract class FullAutoMain extends OpMode {
                     intakeStartTime = System.currentTimeMillis() / 1000.0;
                     state = ActionStates.Intaking;
                     break;
-                case Parked:
+                case Idle:
+                    intake.setPower(0);
+                    flowerIntake.setPosition(StaticData.foldedPosition);
                     state = ActionStates.Moving;
-                    currentPath = currentPath.getNextPath();
+                    currentPath = Paths.ShootToPark;
                     break;
             }
-        }
+
     }
 
     // enums
     private enum Paths{
         StartToShootPath(0),
         ShootToFlowerPath1(1),
-        FlowerToShootPath1(2),
-        ShootToFlowerPath2(3),
-        FlowerToShootPath2(4),
-        ShootToPark(5),
-        Done(6);
+        FlowerToShootPath1(83),
+        ShootToFlowerPath2(84),
+        FlowerToShootPath2(85),
+        ShootToPark(3),
+        Done(4);
 
         private int value;
 
@@ -221,7 +247,7 @@ public abstract class FullAutoMain extends OpMode {
         Intaking,
         Shooting,
         Moving,
-        Parked
+        Idle
 
     }
 }
