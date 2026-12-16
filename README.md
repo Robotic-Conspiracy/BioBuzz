@@ -1,21 +1,28 @@
-# BioBuzz
+<p align="center">
+  <img src="TeamCode/src/main/assets/dash/crow.jpg" alt="Robotic Conspiracy" width="150">
+</p>
 
-FTC 2026–2027 robot code for team **Robotic Conspiracy**.
+<h1 align="center">BioBuzz</h1>
 
-Game: **BIOBUZZ**. Shoot **POLLEN** into the **HIVE / CELLS**, collect from **FLOWERS** and
-the **GARDEN**. 30 s autonomous + 2 min teleop.
+<p align="center">
+  FTC 2026&ndash;2027 robot code for team <b>Robotic Conspiracy</b>
+</p>
+
+<p align="center">
+  <img alt="Game" src="https://img.shields.io/badge/game-BIOBUZZ%202026--27-6f42c1?style=flat-square">
+  <img alt="Java" src="https://img.shields.io/badge/Java-8-b07219?style=flat-square&logo=openjdk&logoColor=white">
+  <img alt="Pedro Pathing" src="https://img.shields.io/badge/Pedro%20Pathing-3.0.2-00a6a6?style=flat-square">
+  <img alt="Sloth" src="https://img.shields.io/badge/Sloth-0.3.2-4b8bbe?style=flat-square">
+</p>
+
+Game: **BIOBUZZ**. Shoot **POLLEN** into the **HIVE / CELLS**, collect from **FLOWERS** and the
+**GARDEN**. 30 s autonomous + 2 min teleop.
 
 Robot: goBILDA StarterBot with mecanum wheels and a goBILDA Pinpoint odometry computer.
 
-## First time here
+## Quick start
 
-Read [`AGENTS.md`](AGENTS.md). It covers the hardware map, repo layout, build commands, code style
-and git rules. It is written for AI agents and humans alike.
-
-## Build and test
-
-- Open the project in Android Studio (Narwhal 3 or later) and press Run.
-- From a terminal (set `JAVA_HOME` to Android Studio's `jbr` folder first):
+Open in Android Studio (Narwhal 3 or later) and press **Run**, or build from a terminal:
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
@@ -26,7 +33,28 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 
 Run one Gradle build at a time. The APK lands in `TeamCode/build/outputs/apk/debug/`.
 
-In OpenCode, the `gradle` tool does the same thing and finds the JDK for you.
+In OpenCode, the `gradle` tool finds the JDK and runs the task for you.
+
+## How the code fits together
+
+```mermaid
+flowchart LR
+    DS["Driver Station / gamepad1"] --> T["BioBuzzStarterbotTeleopMecanum"]
+    T --> D["mecanumDrive<br/>deadzone, normalize, power scale"]
+    D --> M["4 drive motors<br/>BRAKE"]
+    T --> I["intake motor"]
+    T --> L["launcher (DcMotorEx)<br/>PIDF velocity control"]
+    L -->|"within 30 ticks/s of target"| W["windmill CR servo"]
+    T --> F["flower intake servo"]
+    T <--> P[("SharedPreferences<br/>drive mode + tuning")]
+    A["FullAutoMain<br/>auto state machine"] --> C["pedro/Constants<br/>Follower factory"]
+    C --> O["Pinpoint odometry"]
+    A --> M
+    A --> L
+    A --> W
+```
+
+More detail, including the auto state machine and hardware map: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## OpModes
 
@@ -52,7 +80,7 @@ In OpenCode, the `gradle` tool does the same thing and finds the JDK for you.
 
 The windmill feeder runs automatically while the launcher is at target speed.
 
-## Code map
+## Repo map
 
 ```
 TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
@@ -67,20 +95,37 @@ TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
     ├── Constants.java                     Pedro Pathing configs and Follower factory
     ├── Tuning.java                        autotuner procedures
     └── procedures/                        Mecanum, Pinpoint, Foresight and other tuners
+TeamCode/src/test/java/...                 JUnit tests (drive math, tuning guards)
+FtcRobotController/                        FTC SDK (do not edit)
+docs/                                      architecture notes
+scripts/sync-skills.ps1                    copies agent skills to each tool folder
 ```
 
-Don't edit `FtcRobotController/` — that is the FTC SDK.
+Don't edit `FtcRobotController/` — that is the vendored FTC SDK.
+
+## Tuning
+
+Connect a laptop to the robot Wi-Fi and open the Pedro tuner at
+`http://192.168.43.1:10158`. Tuned values go back into `pedro/Constants.java` or
+`StaticData.java`.
+
+Driver tuning (drive scale, deadzone, launcher target, windmill timing) is restored from
+`SharedPreferences("biobuzz")` on startup.
 
 ## Libraries
 
 - [FTC SDK](https://github.com/FIRST-Tech-Challenge/FtcRobotController) 12.0.0
 - [Pedro Pathing](https://pedropathing.com/docs/) 3.0.2 (autonomous paths, Pinpoint, tuning)
 - [Panels by Lazar](https://panels.bylazar.com/docs/) 1.0.20 (telemetry)
-- [Sloth](https://github.com/frozenmilk/sloth) 0.3.2 (loaded, not used by robot code yet)
+- [Sloth](https://github.com/frozenmilk/sloth) 0.3.2 (hot reload, loaded)
 
-Tuner UI: `http://192.168.43.1:10158` while connected to the robot Wi-Fi.
+## Agent and contributor setup
 
-## Contributing
+- [`AGENTS.md`](AGENTS.md) — hardware map, build commands, style, safety rules, git workflow.
+- `CLAUDE.md`, `QWEN.md`, `GEMINI.md`, `.cursor/rules/`, `.github/copilot-instructions.md` and
+  others all point back to `AGENTS.md`, so any AI coding tool gets the same rules.
+- Skills live in `.agents/skills/` and are synced to `.opencode/`, `.claude/`, `.qwen/`.
+- `/checkpoint` verifies the build, commits and pushes at a good stopping point.
 
-Small changes, build and test before committing. Short commit messages like `windmill speed 0.33`.
-No force-pushing `master`. Details in [`AGENTS.md`](AGENTS.md).
+Small changes, test before committing. Short commit messages like `windmill speed 0.33`.
+No force-pushing `master`.
