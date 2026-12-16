@@ -18,9 +18,9 @@ Pedro Pathing `revhub` 3.0.2 + `tuning` 1.0.3. Docs: <https://pedropathing.com/d
   delay (init settle) — confirm with the team before removing.
 - `updateMove()` calls `follower.follow(path)` every loop. Pedro's `follow` starts the path; consider
   calling it once on transition if paths keep restarting.
-- `FullAutoMain.updateShoot()` uses fixed velocity `1160` (≈2625 RPM, `setVelocity` is ticks/s with
-  28 ticks/rev) and feeds the windmill at power 0.5 while launcher is within ±20 of that. It spins
-  the launcher down and folds the flower intake after 5 s.
+- `FullAutoMain.updateShoot()` uses fixed velocity `1160` and feeds the windmill at power 0.5 while
+  launcher speed is within ±20 ticks/s of that. After 5 s it stops launcher and windmill, sets the
+  flower intake extended, and returns to `Idle`. Intake state runs 3 s at power 1.
 - `Paths` enum has jumps in values (`FlowerToShootPath1(83)`, etc.) — `getNextPath()` uses
   `ordinal+1`, so values are legacy noise. Leave unless asked.
 

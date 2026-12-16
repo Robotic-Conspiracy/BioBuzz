@@ -48,6 +48,13 @@ Artifacts:
 
 ## Deploy to the robot
 
+Two Android Studio run configs:
+
+- **`TeamCode`** — full app build + install. Runs `removeSlothRemote` first.
+- **`Sloth Load`** — fast hot reload of `org.firstinspires.ftc.teamcode` classes
+  (`:TeamCode:deploySloth`, defined in `.run/Sloth Load.run.xml`). Use after one full `TeamCode`
+  install. Dependency or library changes still need a full install.
+
 Preferred: Android Studio **Run ▶** (selects module `TeamCode`, builds + installs over ADB/Wi-Fi).
 
 CLI alternative:

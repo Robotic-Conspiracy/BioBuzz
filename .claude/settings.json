@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(./local.properties)",
+      "Edit(./FtcRobotController/**)",
+      "Edit(./TeamCode/build/**)",
+      "Edit(./build/**)"
+    ]
+  }
+}

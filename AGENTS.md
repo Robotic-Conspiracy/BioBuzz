@@ -58,6 +58,10 @@ Run one Gradle build at a time. Parallel builds in the same project fail on
 
 - APK: `TeamCode/build/outputs/apk/debug/TeamCode-debug.apk`. Deploy from Android Studio Run, or
   `adb install -r` with the hub attached. Ask before deploying to the robot.
+- Sloth hot reload: do one full `TeamCode` install, then use the `Sloth Load` run config
+  (`.run/Sloth Load.run.xml`, task `:TeamCode:deploySloth`). `TeamCode` runs `removeSlothRemote`
+  before installing so the two do not fight. Sloth only reloads `org.firstinspires.ftc.teamcode`
+  classes — dependency changes need a full install.
 - No CI. Run the build yourself.
 - Tests (JUnit 4 + Mockito, 8 tests): `MecanumDriveMathTest` (drive math, deadzone, power scale) and
   `DashboardVoltageGuardTest` (`inRangeOrDefault` clamping). Add tests beside them.
@@ -85,10 +89,11 @@ TeamCode/build.gradle        TeamCode deps (Sloth, test libs), namespace
 
 How it fits together:
 
-- Teleop reads gamepad1, computes wheel powers, writes them once per loop. Intake is
-  `left_trigger - right_trigger`. Right bumper spins the launcher to `LAUNCHER_TARGET_VELOCITY`,
-  left bumper reverses it, and the windmill auto-feeds while the launcher is within 30 ticks/s of
-  target. A extends the flower intake.
+- Teleop reads gamepad1, computes wheel powers, writes them once per loop. Intake power is
+  `left_trigger - right_trigger` (motor reversed, so right trigger pulls in). Right bumper spins the
+  launcher to `LAUNCHER_TARGET_VELOCITY`, left bumper reverses it to -200, otherwise 0. The windmill
+  runs at power 1 while launcher speed is within ±30 ticks/s of target, -1 while reversing with
+  left bumper, else 0. A extends the flower intake.
 - Drive modes 0/1/2 (normal, always inverted, inverted while intaking) via D-pad up/down and Y,
   saved in `SharedPreferences("biobuzz")`.
 - Tuned values are restored from prefs in `@OnCreate onRobotCreate()`. Dashboard hookup is gone, so
@@ -127,6 +132,11 @@ How it fits together:
 - `FullAutoMain.updateMove()` calls `follower.follow(path)` every loop. Pedro's `follow` starts a
   path, so this may restart it. Check `atParametricEnd()` / `distanceToEndpoint()` before changing.
 - `FullAutoMain` waits 10 s after init before it starts moving. That is intentional for now.
+- `FullAutoMain.updateShoot()` hardcodes `launcher.setVelocity(1160)` and feeds the windmill at 0.5
+  while within ±20 ticks/s. After 5 s it stops launcher and windmill, extends the flower intake,
+  and returns to `Idle`. Intake state runs for 3 s at power 1.
+- `FullAutoMain` never calls `telemetry.update()` in `loop()`. `panelsTelemetry.update(telemetry)` is
+  only called while shooting (`updateShoot()`). Add display lines there if you need auto telemetry.
 - Launcher PID lives in `StaticData` (`P=600, I=1.3, D=1.5, F=0`). Both teleop and auto use it.
 - `LAUNCHER_MIN_VELOCITY` exists in both `StaticData` (1200) and teleop (1200); the gate is unused.
 - `Blue/FullAuto.java` has several path overrides that all return the same path, plus a large
@@ -163,3 +173,24 @@ Push when a feature or fix is done, after `git fetch` + rebase + rebuild. Never 
 Tag known-good competition code: `git tag -a pre-comp-YYYY-MM-DD -m "..."`.
 
 Full playbook: skill `ftc-git-checkpoints`. Shortcut: `/checkpoint`.
+
+## 11. AI harness support
+
+This repo works with several AI coding tools. `AGENTS.md` is the one source of truth.
+
+| Harness | Instructions | Skills | Commands |
+|---|---|---|---|
+| OpenCode | `AGENTS.md` + `opencode.json` | `.opencode/skills/`, `.agents/skills/` | `.opencode/commands/` |
+| Claude Code | `CLAUDE.md` → `AGENTS.md` | `.claude/skills/` | `.claude/commands/` |
+| Qwen Code 1.0 | `QWEN.md` → `AGENTS.md` | `.qwen/skills/` | `.qwen/commands/` |
+| Codex | `AGENTS.md` | `.agents/skills/` | — |
+| Gemini CLI | `GEMINI.md` → `AGENTS.md` | `.agents/skills/` | `.gemini/commands/*.toml` |
+| Cursor | `.cursor/rules/project.mdc` | `.agents/skills/` | `.cursor/commands/` |
+| GitHub Copilot | `.github/copilot-instructions.md` | `.agents/skills/` | `.github/prompts/` |
+| Windsurf | `.windsurf/rules/project.md` | `.agents/skills/` | `.windsurf/workflows/` |
+| Cline / Roo / Kilo | `.clinerules/`, `.roo/`, `.kilocode/` | `.agents/skills/` | — |
+| Junie / Kiro | `.junie/guidelines.md`, `.kiro/steering/` | `.agents/skills/` | — |
+
+Skills live canonically in `.agents/skills/<name>/SKILL.md`. After editing one, run
+`scripts/sync-skills.ps1` to copy them to `.opencode/skills`, `.claude/skills`, `.qwen/skills`
+(keep the copies identical; do not edit them directly).
