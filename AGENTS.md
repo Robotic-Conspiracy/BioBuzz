@@ -43,8 +43,8 @@ Build: Gradle 9.1.0, AGP 8.13.2, `compileSdk 34`, `minSdk 24`, `targetSdk 28`, J
 
 ## 3. Build, test, deploy
 
-Java is not on `PATH`. Use the `gradle` tool (`.opencode/plugins/ftc-gradle/`), which finds the
-Android Studio JDK, or set `JAVA_HOME` yourself:
+Java is not on `PATH`. Use the `gradle` tool (`.agents/opencode/plugins/ftc-gradle/`, registered in
+`opencode.json`), which finds the Android Studio JDK, or set `JAVA_HOME` yourself:
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
@@ -176,21 +176,32 @@ Full playbook: skill `ftc-git-checkpoints`. Shortcut: `/checkpoint`.
 
 ## 11. AI harness support
 
-This repo works with several AI coding tools. `AGENTS.md` is the one source of truth.
+Everything AI-tool related lives in `.agents/` (see `.agents/README.md`). `AGENTS.md` is the one
+source of truth; do not add more root dot-folders.
 
-| Harness | Instructions | Skills | Commands |
-|---|---|---|---|
-| OpenCode | `AGENTS.md` + `opencode.json` | `.opencode/skills/`, `.agents/skills/` | `.opencode/commands/` |
-| Claude Code | `CLAUDE.md` → `AGENTS.md` | `.claude/skills/` | `.claude/commands/` |
-| Qwen Code 1.0 | `QWEN.md` → `AGENTS.md` | `.qwen/skills/` | `.qwen/commands/` |
-| Codex | `AGENTS.md` | `.agents/skills/` | — |
-| Gemini CLI | `GEMINI.md` → `AGENTS.md` | `.agents/skills/` | `.gemini/commands/*.toml` |
-| Cursor | `.cursor/rules/project.mdc` | `.agents/skills/` | `.cursor/commands/` |
-| GitHub Copilot | `.github/copilot-instructions.md` | `.agents/skills/` | `.github/prompts/` |
-| Windsurf | `.windsurf/rules/project.md` | `.agents/skills/` | `.windsurf/workflows/` |
-| Cline / Roo / Kilo | `.clinerules/`, `.roo/`, `.kilocode/` | `.agents/skills/` | — |
-| Junie / Kiro | `.junie/guidelines.md`, `.kiro/steering/` | `.agents/skills/` | — |
+- Skills: `.agents/skills/<name>/SKILL.md`. Every supported tool reads that folder directly — no copies.
+- Commands: `.agents/commands/checkpoint.md`.
+- OpenCode plugin: `.agents/opencode/plugins/ftc-gradle/`, registered in `opencode.json`.
+- Root shims only where a tool needs its own name: `CLAUDE.md` and `GEMINI.md` import `AGENTS.md`.
+  Qwen Code, Codex, Cursor, Copilot, Windsurf, Cline, Roo, Kilo read `AGENTS.md` natively.
 
-Skills live canonically in `.agents/skills/<name>/SKILL.md`. After editing one, run
-`scripts/sync-skills.ps1` to copy them to `.opencode/skills`, `.claude/skills`, `.qwen/skills`
-(keep the copies identical; do not edit them directly).
+## 12. Keep the local Android Studio project current
+
+The repo and the local IDE state must both stay fresh.
+
+- `.run/` is versioned and holds the shared run configs (`TeamCode`, `Sloth Load`, `Unit Tests`).
+  Android Studio picks them up automatically. Add new shared configs there, not only in the IDE.
+- `.idea/`, `.gradle/`, `local.properties` are local only (git-ignored). Never commit them and
+  never hand-edit them to fix a teammate's setup — fix `.run/`, Gradle files or the wrapper instead.
+- After pulling changes to `*.gradle`, `settings.gradle`, `gradle/wrapper/`, a new module or
+  `.run/`: run a Gradle build (`gradlew.bat :TeamCode:compileDebugJavaWithJavac`) so the project
+  model refreshes, then in Android Studio do **File → Sync Project with Gradle Files** if the
+  run-config dropdown or dependencies look stale.
+- After a dependency change, let Studio sync, then compile and test. Confirm the new library
+  resolves before committing `build.gradle`.
+- After SDK / Gradle wrapper updates: sync, full build, unit tests, and check `.run/` configs still
+  run. Do not leave the wrapper, AGP and Android Studio out of step.
+- If Android Studio shows missing run configs, missing modules, or phantom errors after a pull,
+  sync Gradle first; if still broken, **File → Invalidate Caches / Restart** and rebuild.
+- Keep the `gradle` tool / `gradlew.bat` working on a clean clone: no local paths or `.idea` state
+  should be required for a build, test or deploy.

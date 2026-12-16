@@ -98,7 +98,8 @@ TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
 TeamCode/src/test/java/...                 JUnit tests (drive math, tuning guards)
 FtcRobotController/                        FTC SDK (do not edit)
 docs/                                      architecture notes
-scripts/sync-skills.ps1                    copies agent skills to each tool folder
+.agents/                                   AI skills + tool setup
+.run/                                      shared Android Studio run configs
 ```
 
 Don't edit `FtcRobotController/` — that is the vendored FTC SDK.
@@ -122,10 +123,12 @@ Driver tuning (drive scale, deadzone, launcher target, windmill timing) is resto
 ## Agent and contributor setup
 
 - [`AGENTS.md`](AGENTS.md) — hardware map, build commands, style, safety rules, git workflow.
-- `CLAUDE.md`, `QWEN.md`, `GEMINI.md`, `.cursor/rules/`, `.github/copilot-instructions.md` and
-  others all point back to `AGENTS.md`, so any AI coding tool gets the same rules.
-- Skills live in `.agents/skills/` and are synced to `.opencode/`, `.claude/`, `.qwen/`.
-- `/checkpoint` verifies the build, commits and pushes at a good stopping point.
+- `.agents/` — all AI tool setup: skills, commands, OpenCode plugin, and harness notes.
+  `CLAUDE.md` and `GEMINI.md` are tiny shims that import `AGENTS.md`; Qwen Code, Codex, Cursor,
+  Copilot and others read `AGENTS.md` directly.
+- `.run/` — shared Android Studio run configs (`TeamCode`, `Sloth Load`, `Unit Tests`), picked up
+  automatically on clone. Local `.idea/` files stay unversioned.
+- Checkpoint flow: ask an agent to checkpoint; it verifies build + tests, commits and pushes.
 
 Small changes, test before committing. Short commit messages like `windmill speed 0.33`.
 No force-pushing `master`.
