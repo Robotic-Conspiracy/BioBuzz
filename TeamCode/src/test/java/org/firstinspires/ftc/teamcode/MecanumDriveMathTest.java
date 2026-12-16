@@ -82,8 +82,9 @@ public class MecanumDriveMathTest {
             assertTrue(e.getKey() + " within [-1,1], was " + e.getValue(),
                     Math.abs(e.getValue()) <= 1.0);
         }
-        // raw LF=1, RF=-1, LB=3, RB=1; normalized by max=3, relative shape preserved
-        assertPowers(1.0 / 3.0, -1.0 / 3.0, 1.0, 1.0 / 3.0);
+        // raw LF=1, RF=1, LB=3, RB=-1; normalized by max=3, relative shape preserved.
+        // (RF = forward + strafe - rotate in mecanumDrive, so forward+strafe+rotate on RF is +1.)
+        assertPowers(1.0 / 3.0, 1.0 / 3.0, 1.0, -1.0 / 3.0);
     }
 
     @Test
