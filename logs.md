@@ -3,6 +3,15 @@
 Plain-language history of every commit and behavior change in this repo. Newest first.
 Add an entry for every commit with what changed, why, and what was verified.
 
+## 35c9657 - add change log rule and update docs
+
+- Added `logs.md` and made explaining every commit here a rule in `AGENTS.md` (plus skills).
+- Added a rule to ask the user through the harness question tool when a request is ambiguous
+  or would change major robot behavior, while allowing safe fixes/tests/docs autonomously.
+- Updated `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, and skills to match the fixes:
+  StaticData holds tunables with `@Configurable`/prefs, `pedro/Constants` reads StaticData
+  hardware names, auto follows each path once and stops intake, 9 unit tests.
+
 ## bc507d5 - fix auto path crash and restore live tuning
 
 - Fixed `FullAutoMain.Paths.getNextPath()` array-bounds crash. The enum values were broken
