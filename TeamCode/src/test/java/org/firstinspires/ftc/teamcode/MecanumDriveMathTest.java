@@ -42,8 +42,8 @@ public class MecanumDriveMathTest {
     @Before
     public void setUp() throws Exception {
         op = new BioBuzzStarterbotTeleopMecanum();
-        BioBuzzStarterbotTeleopMecanum.DRIVE_POWER_SCALE = 1.0;
-        BioBuzzStarterbotTeleopMecanum.DRIVE_DEADZONE = 0.1;
+        StaticData.DRIVE_POWER_SCALE = 1.0;
+        StaticData.DRIVE_DEADZONE = 0.1;
         install("leftFrontDrive", recordingMotor("LF"));
         install("rightFrontDrive", recordingMotor("RF"));
         install("leftBackDrive", recordingMotor("LB"));
@@ -95,7 +95,7 @@ public class MecanumDriveMathTest {
 
     @Test
     public void drivePowerCapScalesEveryWheel() {
-        BioBuzzStarterbotTeleopMecanum.DRIVE_POWER_SCALE = 0.5;
+        StaticData.DRIVE_POWER_SCALE = 0.5;
         op.mecanumDrive(1, 0, 0);
         assertPowers(0.5, 0.5, 0.5, 0.5);
     }

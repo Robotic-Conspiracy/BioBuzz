@@ -17,18 +17,19 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.teamcode.StaticData;
 import org.firstinspires.ftc.teamcode.pedro.procedures.Tests;
 
 public class Constants {
     public static MecanumConfig drivetrainConfig = new MecanumConfig(c -> {
-        c.frontLeftName.set("left_front_drive");
-        c.frontRightName.set("right_front_drive");
-        c.backLeftName.set("left_back_drive");
-        c.backRightName.set("right_back_drive");
-        c.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE);
-        c.frontRightDirection.set(DcMotorSimple.Direction.FORWARD);
-        c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);
-        c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
+        c.frontLeftName.set(StaticData.LEFT_FRONT_NAME);
+        c.frontRightName.set(StaticData.RIGHT_FRONT_NAME);
+        c.backLeftName.set(StaticData.LEFT_BACK_NAME);
+        c.backRightName.set(StaticData.RIGHT_BACK_NAME);
+        c.frontLeftDirection.set(StaticData.LEFT_FRONT_DIRECTION);
+        c.frontRightDirection.set(StaticData.RIGHT_FRONT_DIRECTION);
+        c.backLeftDirection.set(StaticData.LEFT_BACK_DIRECTION);
+        c.backRightDirection.set(StaticData.RIGHT_BACK_DIRECTION);
     });
 //    public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
 //        c.name.set("pinpoint");
@@ -41,7 +42,7 @@ public class Constants {
 //        c.offsetUnits.set(DistanceUnit.INCH);
 //    });
 public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
-    c.name.set("pinpoint");
+    c.name.set(StaticData.PINPOINT_NAME);
     c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
     c.xPodOffset.set(3.3159607414185532);
     c.yPodOffset.set(-4.535742331677534);
