@@ -3,7 +3,7 @@
 Plain-language history of every commit and behavior change in this repo. Newest first.
 Add an entry for every commit with what changed, why, and what was verified.
 
-## agents load all skills and read all docs first
+## 5678262 - agents load all skills and read all docs first
 
 - `AGENTS.md` opens with a "Start here" rule: load every skill in `.agents/skills/` and read all
   docs before editing. It also says a finished, verified task is a checkpoint: commit and push in
@@ -11,7 +11,7 @@ Add an entry for every commit with what changed, why, and what was verified.
 - Updated the robot-code and autonomous skills to use `Hardware.optional(...)` and the nullable
   `Constants.create()`.
 
-## run without missing hardware (test bot)
+## 5678262 - run without missing hardware (test bot)
 
 - Every OpMode now looks hardware up through `Hardware.optional(...)`, which returns null when a
   motor, servo, launcher or the Pinpoint is not in the robot config, and every use is null-guarded.
