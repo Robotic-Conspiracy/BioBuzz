@@ -79,10 +79,15 @@ public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
     );
 
     public static Follower create(HardwareMap h) {
-        return new Follower(
-                new PinpointLocalizer(h, localizerConfig),
-                new Mecanum(h, drivetrainConfig),
-                new Foresight(foresightConfig)
-        );
+        try {
+            return new Follower(
+                    new PinpointLocalizer(h, localizerConfig),
+                    new Mecanum(h, drivetrainConfig),
+                    new Foresight(foresightConfig)
+            );
+        } catch (RuntimeException e) {
+            // test bot without drive motors or a Pinpoint: auto falls back to timer-only steps
+            return null;
+        }
     }
 }

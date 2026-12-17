@@ -137,7 +137,7 @@ public class StaticData {
     }
 
     // outside the range or not a real number: fall back to the default
-    static double inRangeOrDefault(double v, double min, double max, double def) {
+    public static double inRangeOrDefault(double v, double min, double max, double def) {
         if (Double.isNaN(v) || Double.isInfinite(v) || v < min || v > max) return def;
         return v;
     }

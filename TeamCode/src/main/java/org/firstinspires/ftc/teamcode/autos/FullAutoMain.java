@@ -17,6 +17,7 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 
+import org.firstinspires.ftc.teamcode.Hardware;
 import org.firstinspires.ftc.teamcode.StaticData;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
@@ -50,17 +51,20 @@ public abstract class FullAutoMain extends OpMode {
     public abstract Path shootToPark();
 
     private void init_launcher() {
-        launcher = hardwareMap.get(DcMotorEx.class, StaticData.LAUNCHER_NAME);
+        launcher = Hardware.optional(hardwareMap, DcMotorEx.class, StaticData.LAUNCHER_NAME);
+        windmillServo = Hardware.optional(hardwareMap, CRServo.class, StaticData.WINDMILL_SERVO_NAME);
+        if (launcher == null) return;
         launcher.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         launcher.setMode(StaticData.LAUNCHER_RUN_MODE);
         launcher.setPIDFCoefficients(StaticData.LAUNCHER_RUN_MODE,
                 new PIDFCoefficients(StaticData.P, StaticData.I, StaticData.D, StaticData.F));
-        windmillServo = hardwareMap.get(CRServo.class, StaticData.WINDMILL_SERVO_NAME);
     }
 
     private void init_intake() {
-        intake = hardwareMap.get(DcMotor.class, StaticData.INTAKE_NAME);
-        flowerIntake = hardwareMap.get(Servo.class, StaticData.FLOWER_INTAKE_SERVO_NAME);
+        intake = Hardware.optional(hardwareMap, DcMotor.class, StaticData.INTAKE_NAME);
+        flowerIntake = Hardware.optional(hardwareMap, Servo.class, StaticData.FLOWER_INTAKE_SERVO_NAME);
+        if (intake == null) return;
+        intake.setDirection(StaticData.INTAKE_DIRECTION);
         intake.setZeroPowerBehavior(StaticData.INTAKE_ZERO_POWER_BEHAVIOR);
     }
 
@@ -74,7 +78,13 @@ public abstract class FullAutoMain extends OpMode {
         init_launcher();
         init_intake();
         follower = Constants.create(hardwareMap);
-        follower.setPose(GetStartPath());
+        if (follower != null) follower.setPose(GetStartPath());
+    }
+
+    @Override
+    public void init_loop() {
+        telemetry.addData("Paths", follower != null ? "ready" : "no drivetrain/pinpoint, timers only");
+        telemetry.update();
     }
 
     @Override
@@ -86,18 +96,30 @@ public abstract class FullAutoMain extends OpMode {
     @Override
     public void loop() {
         if ((System.currentTimeMillis() / 1000.0) - startTime > StaticData.AUTO_START_DELAY_S) {
-            follower.update();
+            if (follower != null) {
+                follower.update();
+                StaticData.currentPose = follower.pose();
+            }
             updateMove();
-            StaticData.currentPose = follower.pose();
         }
     }
 
     // follow the current path once, not every loop
     private void followOnce(Path path) {
-        if (followedPath != currentPath) {
+        if (follower != null && followedPath != currentPath) {
             follower.follow(path);
             followedPath = currentPath;
         }
+    }
+
+    // without a follower (test bot) treat every path as finished so the timers still run
+    private boolean atPathEnd() {
+        if (follower == null) return true;
+        return pathFinished(follower.atParametricEnd(), follower.distanceToEndpoint(), closeToEnd);
+    }
+
+    static boolean pathFinished(boolean atParametricEnd, double distanceToEndpoint, boolean closeToEnd) {
+        return atParametricEnd || distanceToEndpoint < 1.5 || closeToEnd;
     }
 
     public void updateMove() {
@@ -123,41 +145,58 @@ public abstract class FullAutoMain extends OpMode {
                 toShootUpdate();
                 break;
             case ShootToPark:
-                flowerIntake.setPosition(StaticData.foldedPosition);
+                setFlowerIntake(StaticData.foldedPosition);
                 followOnce(shootToPark());
                 break;
             case Done:
-                flowerIntake.setPosition(StaticData.foldedPosition);
+                setFlowerIntake(StaticData.foldedPosition);
                 break;
         }
     }
 
+    private void setFlowerIntake(double position) {
+        if (flowerIntake != null) flowerIntake.setPosition(position);
+    }
+
+    private void setWindmill(double power) {
+        if (windmillServo != null) windmillServo.setPower(power);
+    }
+
+    private void setLauncherVelocity(double velocity) {
+        if (launcher != null) launcher.setVelocity(velocity);
+    }
+
     public void updateShoot() {
-        double velocity = launcher.getVelocity();
-        launcher.setVelocity(StaticData.AUTO_SHOOT_VELOCITY);
-        if (Math.abs(velocity - StaticData.AUTO_SHOOT_VELOCITY) <= StaticData.AUTO_SHOOT_TOLERANCE) {
-            windmillServo.setPower(StaticData.AUTO_WINDMILL_POWER);
+        double velocity = launcher != null ? launcher.getVelocity() : 0;
+        setLauncherVelocity(StaticData.AUTO_SHOOT_VELOCITY);
+        double feedPower = feederPower(velocity, StaticData.AUTO_SHOOT_VELOCITY,
+                StaticData.AUTO_SHOOT_TOLERANCE, StaticData.AUTO_WINDMILL_POWER);
+        if (feedPower != 0) {
             lastActiveLauncherSpeed = velocity;
         } else if (velocity - lastActiveLauncherSpeed < -150) {
             lastActiveLauncherSpeed = 0;
-            windmillServo.setPower(0);
         }
+        setWindmill(feedPower);
 
         double time = (System.currentTimeMillis() / 1000.0) - shootStartTime;
         panelsTelemetry.addData("shoot time > 3", time >= 3.0);
         panelsTelemetry.addData("shoot time", time);
         panelsTelemetry.update(telemetry);
         if (time >= StaticData.AUTO_SHOOT_TIME_S) {
-            launcher.setVelocity(0);
-            windmillServo.setPower(0);
-            flowerIntake.setPosition(StaticData.extendedPosition);
+            setLauncherVelocity(0);
+            setWindmill(0);
+            setFlowerIntake(StaticData.extendedPosition);
             state = ActionStates.Idle;
         }
     }
 
+    static double feederPower(double velocity, double target, double tolerance, double power) {
+        return Math.abs(velocity - target) <= tolerance ? power : 0;
+    }
+
     public void updateIntake() {
-        intake.setPower(1);
-        flowerIntake.setPosition(StaticData.extendedPosition);
+        if (intake != null) intake.setPower(1);
+        setFlowerIntake(StaticData.extendedPosition);
 
         if ((System.currentTimeMillis() / 1000.0) - intakeStartTime >= StaticData.AUTO_INTAKE_TIME_S) {
             state = ActionStates.Idle;
@@ -165,7 +204,7 @@ public abstract class FullAutoMain extends OpMode {
     }
 
     public void toShootUpdate() {
-        if (follower.atParametricEnd() || follower.distanceToEndpoint() < 1.5 || closeToEnd) {
+        if (atPathEnd()) {
             closeToEnd = true;
             switch (state) {
                 case Shooting:
@@ -173,11 +212,11 @@ public abstract class FullAutoMain extends OpMode {
                     break;
                 case Moving:
                     shootStartTime = System.currentTimeMillis() / 1000.0;
-                    flowerIntake.setPosition(StaticData.foldedPosition);
+                    setFlowerIntake(StaticData.foldedPosition);
                     state = ActionStates.Shooting;
                     break;
                 case Idle:
-                    launcher.setVelocity(0);
+                    setLauncherVelocity(0);
                     closeToEnd = false;
                     state = ActionStates.Moving;
                     currentPath = currentPath.getNextPath();
@@ -196,8 +235,8 @@ public abstract class FullAutoMain extends OpMode {
                 state = ActionStates.Intaking;
                 break;
             case Idle:
-                intake.setPower(0);
-                flowerIntake.setPosition(StaticData.foldedPosition);
+                if (intake != null) intake.setPower(0);
+                setFlowerIntake(StaticData.foldedPosition);
                 state = ActionStates.Moving;
                 currentPath = Paths.ShootToPark;
                 break;

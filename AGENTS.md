@@ -3,6 +3,16 @@
 Read this before editing. This code runs a real competition robot. A wrong constant can crash the
 robot into a wall or hurt someone. Keep changes small and verify them.
 
+## 0. Start here (every session)
+
+Before editing code or answering robot questions:
+
+1. Load every skill in `.agents/skills/`: `ftc-robot-code`, `ftc-autonomous-pathing`,
+   `ftc-build-deploy`, `ftc-git-checkpoints`. They hold the workflows this file only summarizes.
+2. Read all docs: this file, `README.md`, `docs/ARCHITECTURE.md`, `logs.md`, `.agents/README.md`
+   and `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/readme.md`.
+3. Then read the code you are about to change.
+
 ## 1. What this repo is
 
 - Team Robotic Conspiracy. Remote: `git@github.com:Robotic-Conspiracy/BioBuzz.git`, branch `master`.
@@ -71,9 +81,10 @@ Run one Gradle build at a time. Parallel builds in the same project fail on
   before installing so the two do not fight. Sloth only reloads `org.firstinspires.ftc.teamcode`
   classes — dependency changes need a full install.
 - No CI. Run the build yourself.
-- Tests (JUnit 4 + Mockito, 9 tests): `MecanumDriveMathTest` (drive math, deadzone, power scale),
-  `DashboardVoltageGuardTest` (`inRangeOrDefault` clamping) and `FullAutoPathsTest` (path enum
-  walks to Done and stops). Add tests beside them.
+- Tests (JUnit 4 + Mockito, 16 tests): `MecanumDriveMathTest` (drive math, deadzone, power scale),
+  `DashboardVoltageGuardTest` (`inRangeOrDefault` clamping), `HardwareOptionalTest` (missing
+  hardware returns null), `FullAutoPathsTest` (path enum walks to Done and stops, path-end check)
+  and `FullAutoShootTest` (auto feeder power vs launcher speed). Add tests beside them.
 
 ## 4. Repo map
 
@@ -132,6 +143,12 @@ How it fits together:
 All hardware names and directions come from `StaticData`. `pedro/Constants.java` reads the drive
 train and Pinpoint names/directions from `StaticData` instead of duplicating strings.
 
+Every device is looked up with `Hardware.optional(...)`, which returns null when the device is not
+in the robot config, so the same APK runs on a test bot that is missing servos, motors or the
+Pinpoint. All uses are null-guarded; on the full robot nothing changes. `Constants.create()` returns
+null when the drivetrain or Pinpoint is missing and auto then runs its shoot/intake timers without
+paths. New code must null-guard hardware the same way; never call `hardwareMap.get` directly.
+
 ## 6. Code style
 
 - Write for beginners. Short methods, clear names, straight-line logic. Someone must be able to
@@ -148,6 +165,9 @@ train and Pinpoint names/directions from `StaticData` instead of duplicating str
 
 - `FullAutoMain` follows each path once on transition (`followOnce`). If you change path
   transitions, check `atParametricEnd()` / `distanceToEndpoint()` behavior.
+- `FullAutoMain.follower` can be null on a test bot (no drive motors or Pinpoint). Path following
+  is skipped and `atPathEnd()` returns true so the shoot/intake timers still run. Do not add
+  unguarded `follower.` calls.
 - `FullAutoMain` waits `StaticData.AUTO_START_DELAY_S` (10 s) after START before it starts moving.
   That is intentional for now. The timer starts in `start()`, not `init()`.
 - `FullAutoMain.updateShoot()` uses `StaticData.AUTO_SHOOT_VELOCITY` (1160) and feeds the windmill
@@ -189,6 +209,9 @@ train and Pinpoint names/directions from `StaticData` instead of duplicating str
 
 Commit only at a verified checkpoint, one logical change per commit. Short, lowercase, behavior
 first: `windmill speed 0.33`, `fix launcher speed getting reset`. No AI attribution.
+
+A finished task counts as a checkpoint: once compile and unit tests pass, commit and push it in the
+same session. Do not leave verified work uncommitted, and do not wait for the user to ask.
 
 Every commit gets an entry in `logs.md` with a plain-language explanation of what changed and why.
 Update `logs.md` in the same commit when possible, or in the immediately following docs commit.

@@ -12,6 +12,8 @@ Pedro Pathing `revhub` 3.0.2 + `tuning` 1.0.3. Docs: <https://pedropathing.com/d
 - `pedro/Constants.java` builds a working `Follower`:
   `new Follower(new PinpointLocalizer(h, localizerConfig), new Mecanum(h, drivetrainConfig), new Foresight(foresightConfig))`.
   `foresightConfig` is tuned (max velocities/decels set). Do not reset those values without the team.
+  `Constants.create()` returns null on a test bot without the drivetrain or Pinpoint; auto then
+  skips path following and runs its timers, so keep `follower` null-guarded.
 - `PinpointConfig` offsets are in **inches** (x 3.3159, y -4.5358, y pod `REVERSED`, `MM` no longer used).
 - `FullAutoMain` runs the state machine. `Blue/FullAuto.java` supplies blue-side poses/paths only.
 - `FullAutoMain.loop()` waits `StaticData.AUTO_START_DELAY_S` (10 s) after START before calling

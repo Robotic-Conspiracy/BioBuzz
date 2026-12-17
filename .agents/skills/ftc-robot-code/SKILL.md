@@ -38,8 +38,9 @@ Use `LinearOpMode` only when blocking order matters. Existing autos use `OpMode`
 ## Hardware access
 
 - Names come from `StaticData`. Add a constant there instead of a string literal.
-- Set direction and `ZeroPowerBehavior` once in `init()`.
-- Wrap optional hardware in try/catch and report "not configured" on telemetry.
+- Look devices up with `Hardware.optional(...)`; it returns null when the device is not configured,
+  so the same code runs on a test bot. Null-guard every use and show "not connected" on telemetry.
+- Set direction and `ZeroPowerBehavior` once in `init()`, only when the device is not null.
 - No `Thread.sleep()` in `init()` or `loop()`.
 
 ## Telemetry

@@ -3,6 +3,47 @@
 Plain-language history of every commit and behavior change in this repo. Newest first.
 Add an entry for every commit with what changed, why, and what was verified.
 
+## agents load all skills and read all docs first
+
+- `AGENTS.md` opens with a "Start here" rule: load every skill in `.agents/skills/` and read all
+  docs before editing. It also says a finished, verified task is a checkpoint: commit and push in
+  the same session.
+- Updated the robot-code and autonomous skills to use `Hardware.optional(...)` and the nullable
+  `Constants.create()`.
+
+## run without missing hardware (test bot)
+
+- Every OpMode now looks hardware up through `Hardware.optional(...)`, which returns null when a
+  motor, servo, launcher or the Pinpoint is not in the robot config, and every use is null-guarded.
+  The same APK runs on a test bot with only some hardware attached; on the full robot nothing
+  changes.
+- `pedro/Constants.create()` returns null when the drivetrain or Pinpoint is missing. Auto then
+  skips path following and treats each path as finished, so the shoot and intake timers still run.
+  Teleop shows the launcher as not connected, and `batteryV` is omitted when there is no voltage
+  sensor. Pedro autotuners (`Tuning`) still need the real hardware; they are tuning tools, not
+  match OpModes.
+- Added `HardwareOptionalTest` (4 tests) and a `pathFinished` test (16 total).
+- Verified: `:TeamCode:compileDebugJavaWithJavac` and `:TeamCode:testDebugUnitTest` (16 tests)
+  pass. Not tested on the robot.
+
+## fix auto intake direction and feeder stop
+
+- Auto now sets the intake motor direction from `StaticData.INTAKE_DIRECTION` in `init_intake()`,
+  matching teleop and the robot wiring; previously auto used the motor's default direction.
+- Auto feeder now commands windmill power 0 whenever the launcher drifts outside
+  `AUTO_SHOOT_TOLERANCE`, not only after a >150 tick/s velocity drop. Extracted
+  `FullAutoMain.feederPower()` and added `FullAutoShootTest` (2 tests, 11 total).
+- Verified: `:TeamCode:compileDebugJavaWithJavac` and `:TeamCode:testDebugUnitTest` (11 tests)
+  pass. Not tested on the robot.
+
+## use shared hardware config in leave auto
+
+- `LeaveAuto` now reads drive hardware names, directions, deadzone and power scale from
+  `StaticData` (made `inRangeOrDefault` public) instead of hardcoding them, and its mecanum
+  formula matches teleop. Behavior unchanged (still drives backward 0.5 s).
+- Verified: `:TeamCode:compileDebugJavaWithJavac` and `:TeamCode:testDebugUnitTest` (11 tests)
+  pass. Not tested on the robot.
+
 ## sync skill docs with current auto and test state
 
 - Updated the autonomous skill to match `FullAutoMain`: 10 s delay counts from START, `followOnce`

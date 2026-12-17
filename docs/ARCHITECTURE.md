@@ -20,6 +20,12 @@ Hardware names and directions are defined in `StaticData.java`. `pedro/Constants
 drivetrain and Pinpoint names/directions from `StaticData`; keep the Pinpoint offsets in
 `pedro/Constants.java` in sync with the robot.
 
+Devices are optional. Every OpMode looks hardware up through `Hardware.optional(...)`, which
+returns null when the device is not in the robot config, so the same APK runs on a test bot with
+only some motors or servos attached. Missing parts are skipped; on the full robot nothing changes.
+`Constants.create()` returns null when the drivetrain or Pinpoint is missing, and auto then runs
+its shoot/intake timers without path following.
+
 ## Teleop loop
 
 ```mermaid

@@ -19,15 +19,19 @@ public class idk extends OpMode {
     public void init() {
         PanelsConfigurables.INSTANCE.refreshClass(this);
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
-        flowerIntake = hardwareMap.get(Servo.class, "flower_intake");
-        flowerIntake.setDirection(Servo.Direction.FORWARD);
+        flowerIntake = Hardware.optional(hardwareMap, Servo.class, StaticData.FLOWER_INTAKE_SERVO_NAME);
+        if (flowerIntake != null) flowerIntake.setDirection(Servo.Direction.FORWARD);
     }
 
     @Override
     public void loop() {
 
-        flowerIntake.setPosition(Position);
-        panelsTelemetry.addData("Flower Intake Position", flowerIntake.getPosition());
+        if (flowerIntake != null) {
+            flowerIntake.setPosition(Position);
+            panelsTelemetry.addData("Flower Intake Position", flowerIntake.getPosition());
+        } else {
+            panelsTelemetry.addData("Flower Intake Position", "not connected");
+        }
         panelsTelemetry.update(telemetry);
 
     }

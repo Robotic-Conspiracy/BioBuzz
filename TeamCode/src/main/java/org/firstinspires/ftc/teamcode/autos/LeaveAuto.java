@@ -4,6 +4,9 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 
+import org.firstinspires.ftc.teamcode.Hardware;
+import org.firstinspires.ftc.teamcode.StaticData;
+
 @Autonomous
 public class LeaveAuto extends OpMode {
 
@@ -15,7 +18,6 @@ public class LeaveAuto extends OpMode {
     private double DriveTime = 0.5f;
     private double RunTime = 0f;
     private double StartTime = 0f;
-    private final double DRIVE_POWER_SCALE = 1.0;
 
     double leftFrontPower;
     double rightFrontPower;
@@ -24,32 +26,38 @@ public class LeaveAuto extends OpMode {
 
     @Override
     public void init() {
-        leftFrontDrive = hardwareMap.get(DcMotor.class, "left_front_drive");
-        rightFrontDrive = hardwareMap.get(DcMotor.class, "right_front_drive");
-        leftBackDrive = hardwareMap.get(DcMotor.class, "left_back_drive");
-        rightBackDrive = hardwareMap.get(DcMotor.class, "right_back_drive");
+        leftFrontDrive = Hardware.optional(hardwareMap, DcMotor.class, StaticData.LEFT_FRONT_NAME);
+        rightFrontDrive = Hardware.optional(hardwareMap, DcMotor.class, StaticData.RIGHT_FRONT_NAME);
+        leftBackDrive = Hardware.optional(hardwareMap, DcMotor.class, StaticData.LEFT_BACK_NAME);
+        rightBackDrive = Hardware.optional(hardwareMap, DcMotor.class, StaticData.RIGHT_BACK_NAME);
 
-        leftFrontDrive.setDirection(DcMotor.Direction.REVERSE);
-        rightFrontDrive.setDirection(DcMotor.Direction.FORWARD);
-        leftBackDrive.setDirection(DcMotor.Direction.REVERSE);
-        rightBackDrive.setDirection(DcMotor.Direction.FORWARD);
-
-        leftFrontDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        rightFrontDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        leftBackDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        rightBackDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-
+        if (leftFrontDrive != null) {
+            leftFrontDrive.setDirection(StaticData.LEFT_FRONT_DIRECTION);
+            leftFrontDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        }
+        if (rightFrontDrive != null) {
+            rightFrontDrive.setDirection(StaticData.RIGHT_FRONT_DIRECTION);
+            rightFrontDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        }
+        if (leftBackDrive != null) {
+            leftBackDrive.setDirection(StaticData.LEFT_BACK_DIRECTION);
+            leftBackDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        }
+        if (rightBackDrive != null) {
+            rightBackDrive.setDirection(StaticData.RIGHT_BACK_DIRECTION);
+            rightBackDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        }
     }
 
     @Override
-    public void start(){
+    public void start() {
         StartTime = System.currentTimeMillis() / 1000.0;
     }
 
     @Override
     public void loop() {
         RunTime = (System.currentTimeMillis() / 1000.0) - StartTime;
-        if(RunTime < DriveTime){
+        if (RunTime < DriveTime) {
             mecanumDrive(-1, 0, 0);
         } else {
             mecanumDrive(0, 0, 0);
@@ -57,19 +65,20 @@ public class LeaveAuto extends OpMode {
     }
 
     void mecanumDrive(double forward, double strafe, double rotate) {
-        if (Math.abs(forward) < 0.1) {
+        double dz = StaticData.inRangeOrDefault(StaticData.DRIVE_DEADZONE, 0, 0.9, 0.1);
+        if (Math.abs(forward) < dz) {
             forward = 0;
         }
-        if (Math.abs(strafe) < 0.1) {
+        if (Math.abs(strafe) < dz) {
             strafe = 0;
         }
-        if (Math.abs(rotate) < 0.1) {
+        if (Math.abs(rotate) < dz) {
             rotate = 0;
         }
         leftFrontPower = forward - strafe + rotate;
-        rightFrontPower = forward - strafe - rotate;
+        rightFrontPower = forward + strafe - rotate;
         leftBackPower = forward + strafe + rotate;
-        rightBackPower = forward + strafe - rotate;
+        rightBackPower = forward - strafe - rotate;
 
         double max = Math.max(Math.abs(leftFrontPower), Math.abs(rightFrontPower));
         max = Math.max(max, Math.abs(leftBackPower));
@@ -82,12 +91,10 @@ public class LeaveAuto extends OpMode {
             rightBackPower /= max;
         }
 
-        /*
-         * Send calculated power to wheels, scaled by the dashboard-tunable cap
-         */
-        leftFrontDrive.setPower(leftFrontPower * DRIVE_POWER_SCALE);
-        rightFrontDrive.setPower(rightFrontPower * DRIVE_POWER_SCALE);
-        leftBackDrive.setPower(leftBackPower * DRIVE_POWER_SCALE);
-        rightBackDrive.setPower(rightBackPower * DRIVE_POWER_SCALE);
+        double scale = StaticData.inRangeOrDefault(StaticData.DRIVE_POWER_SCALE, 0, 1, 1.0);
+        if (leftFrontDrive != null) leftFrontDrive.setPower(leftFrontPower * scale);
+        if (rightFrontDrive != null) rightFrontDrive.setPower(rightFrontPower * scale);
+        if (leftBackDrive != null) leftBackDrive.setPower(leftBackPower * scale);
+        if (rightBackDrive != null) rightBackDrive.setPower(rightBackPower * scale);
     }
 }

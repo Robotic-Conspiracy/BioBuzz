@@ -15,6 +15,7 @@ Commit **only at a verified checkpoint**, never mid-edit:
 | Checkpoint | Action |
 |---|---|
 | A coherent change compiles + tests pass | `commit` (one logical change) |
+| A requested task/feature is finished | `commit` + `push` |
 | Before a risky refactor / big experiment | `commit` current good state first ("checkpoint" commit) |
 | After live tuning values are finalized in code | `commit` (message states the new value) |
 | Before a competition / practice field session | `commit` + `tag` + `push` |

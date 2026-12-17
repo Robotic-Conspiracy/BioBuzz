@@ -114,41 +114,46 @@ public class BioBuzzStarterbotTeleopMecanum extends OpMode {
         savedTuning = StaticData.tuningSnapshot();
         PanelsConfigurables.INSTANCE.refreshClass(StaticData.class);
 
-        leftFrontDrive = hardwareMap.get(DcMotor.class, StaticData.LEFT_FRONT_NAME);
-        rightFrontDrive = hardwareMap.get(DcMotor.class, StaticData.RIGHT_FRONT_NAME);
-        leftBackDrive = hardwareMap.get(DcMotor.class, StaticData.LEFT_BACK_NAME);
-        rightBackDrive = hardwareMap.get(DcMotor.class, StaticData.RIGHT_BACK_NAME);
-        intake = hardwareMap.get(DcMotor.class, StaticData.INTAKE_NAME);
-        launcher = hardwareMap.get(DcMotorEx.class, StaticData.LAUNCHER_NAME);
-        windmillServo = hardwareMap.get(CRServo.class, StaticData.WINDMILL_SERVO_NAME);
-        flowerIntake = hardwareMap.get(Servo.class, StaticData.FLOWER_INTAKE_SERVO_NAME);
-        voltageSensor = hardwareMap.voltageSensor.iterator().next();
+        // missing devices come back null, so a test bot without them still runs
+        leftFrontDrive = Hardware.optional(hardwareMap, DcMotor.class, StaticData.LEFT_FRONT_NAME);
+        rightFrontDrive = Hardware.optional(hardwareMap, DcMotor.class, StaticData.RIGHT_FRONT_NAME);
+        leftBackDrive = Hardware.optional(hardwareMap, DcMotor.class, StaticData.LEFT_BACK_NAME);
+        rightBackDrive = Hardware.optional(hardwareMap, DcMotor.class, StaticData.RIGHT_BACK_NAME);
+        intake = Hardware.optional(hardwareMap, DcMotor.class, StaticData.INTAKE_NAME);
+        launcher = Hardware.optional(hardwareMap, DcMotorEx.class, StaticData.LAUNCHER_NAME);
+        windmillServo = Hardware.optional(hardwareMap, CRServo.class, StaticData.WINDMILL_SERVO_NAME);
+        flowerIntake = Hardware.optional(hardwareMap, Servo.class, StaticData.FLOWER_INTAKE_SERVO_NAME);
+        voltageSensor = Hardware.firstOrNull(hardwareMap.voltageSensor);
 
-        leftFrontDrive.setDirection(StaticData.LEFT_FRONT_DIRECTION);
-        rightFrontDrive.setDirection(StaticData.RIGHT_FRONT_DIRECTION);
-        leftBackDrive.setDirection(StaticData.LEFT_BACK_DIRECTION);
-        rightBackDrive.setDirection(StaticData.RIGHT_BACK_DIRECTION);
+        if (leftFrontDrive != null) leftFrontDrive.setDirection(StaticData.LEFT_FRONT_DIRECTION);
+        if (rightFrontDrive != null) rightFrontDrive.setDirection(StaticData.RIGHT_FRONT_DIRECTION);
+        if (leftBackDrive != null) leftBackDrive.setDirection(StaticData.LEFT_BACK_DIRECTION);
+        if (rightBackDrive != null) rightBackDrive.setDirection(StaticData.RIGHT_BACK_DIRECTION);
 
         // the intake motor is wired opposite its servos
-        intake.setDirection(StaticData.INTAKE_DIRECTION);
+        if (intake != null) {
+            intake.setDirection(StaticData.INTAKE_DIRECTION);
+            intake.setZeroPowerBehavior(StaticData.INTAKE_ZERO_POWER_BEHAVIOR);
+        }
 
-        leftFrontDrive.setZeroPowerBehavior(BRAKE);
-        rightFrontDrive.setZeroPowerBehavior(BRAKE);
-        leftBackDrive.setZeroPowerBehavior(BRAKE);
-        rightBackDrive.setZeroPowerBehavior(BRAKE);
-        intake.setZeroPowerBehavior(StaticData.INTAKE_ZERO_POWER_BEHAVIOR);
-        launcher.setZeroPowerBehavior(BRAKE);
+        if (leftFrontDrive != null) leftFrontDrive.setZeroPowerBehavior(BRAKE);
+        if (rightFrontDrive != null) rightFrontDrive.setZeroPowerBehavior(BRAKE);
+        if (leftBackDrive != null) leftBackDrive.setZeroPowerBehavior(BRAKE);
+        if (rightBackDrive != null) rightBackDrive.setZeroPowerBehavior(BRAKE);
 
-        launcher.setMode(StaticData.LAUNCHER_RUN_MODE);
-        launcher.setPIDFCoefficients(StaticData.LAUNCHER_RUN_MODE,
-                new PIDFCoefficients(StaticData.P, StaticData.I, StaticData.D, StaticData.F));
+        if (launcher != null) {
+            launcher.setZeroPowerBehavior(BRAKE);
+            launcher.setMode(StaticData.LAUNCHER_RUN_MODE);
+            launcher.setPIDFCoefficients(StaticData.LAUNCHER_RUN_MODE,
+                    new PIDFCoefficients(StaticData.P, StaticData.I, StaticData.D, StaticData.F));
+        }
 
         telemetry.addData("Status", "Initialized");
     }
 
     @Override
     public void init_loop() {
-        telemetry.addData("servo", flowerIntake.getPosition());
+        if (flowerIntake != null) telemetry.addData("servo", flowerIntake.getPosition());
         telemetry.update();
     }
 
@@ -195,11 +200,13 @@ public class BioBuzzStarterbotTeleopMecanum extends OpMode {
 
         launch();
 
-        intake.setPower(intakePower);
-        if (gamepad1.a) {
-            flowerIntake.setPosition(StaticData.extendedPosition);
-        } else {
-            flowerIntake.setPosition(StaticData.foldedPosition);
+        if (intake != null) intake.setPower(intakePower);
+        if (flowerIntake != null) {
+            if (gamepad1.a) {
+                flowerIntake.setPosition(StaticData.extendedPosition);
+            } else {
+                flowerIntake.setPosition(StaticData.foldedPosition);
+            }
         }
 
         // save any live tuning edit made in Panels
@@ -209,15 +216,18 @@ public class BioBuzzStarterbotTeleopMecanum extends OpMode {
             savedTuning = tuning;
         }
 
-        double launcherVel = launcher.getVelocity();
-        boolean launcherReady = Math.abs(launcherVel - StaticData.LAUNCHER_TARGET_VELOCITY)
+        double launcherVel = launcher != null ? launcher.getVelocity() : 0;
+        boolean launcherReady = launcher != null
+                && Math.abs(launcherVel - StaticData.LAUNCHER_TARGET_VELOCITY)
                 <= StaticData.LAUNCHER_TARGET_TOLERANCE;
         String intakeState = intakePower < -0.05 ? "intaking"
                 : (intakePower > 0.05 ? "reversing" : "off");
         String feederState = windmillPower > 0.05 ? "feeding"
                 : (windmillPower < -0.05 ? "reversing" : "off");
+        String launcherState = launcher == null ? "not connected"
+                : (launcherReady ? "READY" : "spinning up");
         telemetry.addData("Launcher", "%s (goal %d, speed %.0f)",
-                launcherReady ? "READY" : "spinning up",
+                launcherState,
                 StaticData.LAUNCHER_TARGET_VELOCITY, launcherVel);
         // numeric copies so the Graph view can plot them
         telemetry.addData("launcherVel", launcherVel);
@@ -232,7 +242,7 @@ public class BioBuzzStarterbotTeleopMecanum extends OpMode {
                 driveMode == 1 ? "ON" : "off",
                 driveMode == 2 ? "ON" : "off",
                 driveFlipped ? " (flipped now)" : "");
-        telemetry.addData("batteryV", voltageSensor.getVoltage());
+        if (voltageSensor != null) telemetry.addData("batteryV", voltageSensor.getVoltage());
         telemetry.update();
     }
 
@@ -280,29 +290,32 @@ public class BioBuzzStarterbotTeleopMecanum extends OpMode {
         }
 
         double scale = StaticData.inRangeOrDefault(StaticData.DRIVE_POWER_SCALE, 0, 1, 1.0);
-        leftFrontDrive.setPower(leftFrontPower * scale);
-        rightFrontDrive.setPower(rightFrontPower * scale);
-        leftBackDrive.setPower(leftBackPower * scale);
-        rightBackDrive.setPower(rightBackPower * scale);
+        if (leftFrontDrive != null) leftFrontDrive.setPower(leftFrontPower * scale);
+        if (rightFrontDrive != null) rightFrontDrive.setPower(rightFrontPower * scale);
+        if (leftBackDrive != null) leftBackDrive.setPower(leftBackPower * scale);
+        if (rightBackDrive != null) rightBackDrive.setPower(rightBackPower * scale);
     }
 
     void launch() {
-        if (gamepad1.right_bumper) {
-            launcher.setVelocity(StaticData.LAUNCHER_TARGET_VELOCITY);
-        } else if (gamepad1.left_bumper) {
-            launcher.setVelocity(StaticData.LAUNCHER_REVERSE_VELOCITY);
-        } else {
-            launcher.setVelocity(0);
+        if (launcher != null) {
+            if (gamepad1.right_bumper) {
+                launcher.setVelocity(StaticData.LAUNCHER_TARGET_VELOCITY);
+            } else if (gamepad1.left_bumper) {
+                launcher.setVelocity(StaticData.LAUNCHER_REVERSE_VELOCITY);
+            } else {
+                launcher.setVelocity(0);
+            }
         }
 
-        double velocity = launcher.getVelocity();
-        if (Math.abs(velocity - StaticData.LAUNCHER_TARGET_VELOCITY) <= StaticData.LAUNCHER_TARGET_TOLERANCE) {
+        double velocity = launcher != null ? launcher.getVelocity() : 0;
+        if (launcher != null
+                && Math.abs(velocity - StaticData.LAUNCHER_TARGET_VELOCITY) <= StaticData.LAUNCHER_TARGET_TOLERANCE) {
             windmillPower = StaticData.WINDMILL_POWER;
         } else if (velocity < 0 && gamepad1.left_bumper) {
             windmillPower = -StaticData.WINDMILL_POWER;
         } else {
             windmillPower = 0;
         }
-        windmillServo.setPower(windmillPower);
+        if (windmillServo != null) windmillServo.setPower(windmillPower);
     }
 }

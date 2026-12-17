@@ -1,6 +1,8 @@
 package org.firstinspires.ftc.teamcode.autos;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -25,5 +27,14 @@ public class FullAutoPathsTest {
         assertEquals(FullAutoMain.Paths.Done, path);
         assertEquals(FullAutoMain.Paths.Done, path.getNextPath());
         assertEquals(FullAutoMain.Paths.Done, FullAutoMain.Paths.Done.getNextPath());
+    }
+
+    @Test
+    public void pathFinishesAtParametricEndOrNearEndpoint() {
+        assertTrue(FullAutoMain.pathFinished(true, 100, false));
+        assertTrue(FullAutoMain.pathFinished(false, 1.4, false));
+        assertTrue(FullAutoMain.pathFinished(false, 100, true));
+        assertFalse(FullAutoMain.pathFinished(false, 1.5, false));
+        assertFalse(FullAutoMain.pathFinished(false, 100, false));
     }
 }

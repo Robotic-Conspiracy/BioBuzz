@@ -20,6 +20,10 @@ Game: **BIOBUZZ**. Shoot **POLLEN** into the **HIVE / CELLS**, collect from **FL
 
 Robot: goBILDA StarterBot with mecanum wheels and a goBILDA Pinpoint odometry computer.
 
+Missing hardware is tolerated: every device is looked up through `Hardware.optional(...)`, so the
+same APK also runs on a test bot without some (or all) of the motors and servos. The missing parts
+are skipped and the rest still works; the full robot behaves exactly as before.
+
 ## Quick start
 
 Open in Android Studio (Narwhal 3 or later) and press **Run**, or build from a terminal:
@@ -95,7 +99,7 @@ TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
     ├── Constants.java                     Pedro Pathing configs and Follower factory
     ├── Tuning.java                        autotuner procedures
     └── procedures/                        Mecanum, Pinpoint, Foresight and other tuners
-TeamCode/src/test/java/...                 JUnit tests (drive math, tuning guards)
+TeamCode/src/test/java/...                 JUnit tests (drive math, tuning guards, auto paths, feeder)
 FtcRobotController/                        FTC SDK (do not edit)
 docs/                                      architecture notes
 .agents/                                   AI skills + tool setup
