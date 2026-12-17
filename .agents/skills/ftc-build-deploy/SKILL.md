@@ -23,8 +23,10 @@ await tools.gradle({ task: ":TeamCode:assembleDebug" })
 Task names must match `[A-Za-z0-9_:.-]+`; args must be plain flags/values.
 
 Run **one Gradle build at a time**. Two concurrent invocations fail in the same project
-(`:FtcRobotController:generateDebugBuildConfig`). `gradle.properties` enables parallel tasks and
-caching internally, so a single invocation is already fast.
+(`:FtcRobotController:generateDebugBuildConfig`). `gradle.properties` enables parallel tasks,
+build caching, file-system watching and the Gradle configuration cache, so repeat builds reuse
+the configuration phase (no-op test/assemble ~3 s). If a task ever fails with a
+configuration-cache error, rerun once with `--no-configuration-cache` to confirm, then fix the task.
 
 ## Manual path (PowerShell)
 
@@ -81,6 +83,8 @@ $env:ANDROID_HOME = "C:\Users\2038162\AppData\Local\Android\Sdk"
 | `generateDebugBuildConfig FAILED` during a parallel build | Another Gradle build is running in this folder. Wait for it, then rerun. |
 | Sloth `@TeleOp` not picked up | Sloth 0.3.2 loaded via `dev.frozenmilk.sinister.sloth.load`; classes need Sloth annotations, not plain FTC ones. |
 | Gradle daemon weirdness / stale outputs | `.\gradlew.bat --stop`, then rebuild; last resort `.\gradlew.bat clean` (slow: recompiles everything). |
+| `adb devices` empty but Windows shows `Control Hub` / `ADB Interface` | Stale `adb.exe` server (check `Get-Process adb` start times). Kill all `adb` processes, then `adb start-server`; device appears. |
+| Sloth crash `ClassNotFoundException: <uuid>.mtpmgr.tmp` on OpMode start | Stale MTP temp files on `/sdcard/FIRST`. Remove `/sdcard/FIRST/**/*.mtpmgr.tmp`, run `:TeamCode:removeSlothRemote`, reinstall the APK. |
 | OpMode missing on Driver Station | Missing/`@Disabled` annotation, class not in `TeamCode`, wrong module installed, or the robot app wasn't restarted. |
 | `source value 8 is obsolete` warnings | Expected — SDK compiles at Java 8 source level on JDK 21. Harmless. |
 | Unit test fails only in CI-like shell | PowerShell treats stderr as errors; rely on the `BUILD SUCCESSFUL/FAILED` line and the JUnit XML, not the shell exit code. |

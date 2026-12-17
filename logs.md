@@ -3,6 +3,21 @@
 Plain-language history of every commit and behavior change in this repo. Newest first.
 Add an entry for every commit with what changed, why, and what was verified.
 
+## build performance: configuration cache
+
+- `gradle.properties` now enables Gradle's configuration cache (`org.gradle.configuration-cache=true`)
+  alongside build caching, file-system watching and parallel sync. Repeat `testDebugUnitTest` and
+  `assembleDebug` runs reuse the configuration phase: no-op test run dropped from ~5-9 s to ~3 s,
+  no-op assemble to ~4 s.
+- Kept `android.nonTransitiveRClass=false`; setting it true breaks `FtcRobotController` (SDK uses
+  `R` from another module).
+- Cleared stale `*.mtpmgr.tmp` files on the test bot and removed the Sloth stage; stale MTP temp
+  files had crashed OpMode start with `ClassNotFoundException: <uuid>.mtpmgr.tmp`.
+- Verified: compile, unit tests (16) and assemble pass with the configuration cache;
+  `removeSlothRemote` also works cached. Test bot ran `Mec BioBuzz StarterBot Teleop` clean
+  (INIT + RUNNING, no exceptions).
+- Docs: build skill build-time note + stale adb / Sloth troubleshooting rows.
+
 ## 31d075d - disable auto when hardware is missing
 
 - Auto is now disabled on a partial test bot: `FullAutoMain` checks every device during init and

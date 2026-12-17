@@ -72,7 +72,10 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 ```
 
 Run one Gradle build at a time. Parallel builds in the same project fail on
-`:FtcRobotController:generateDebugBuildConfig`.
+`:FtcRobotController:generateDebugBuildConfig`. `gradle.properties` enables parallel tasks, build
+caching and the configuration cache, so repeat test/assemble runs take a few seconds. Use
+`--no-configuration-cache` to bisect a cache error. `android.nonTransitiveRClass` must stay `false`
+because the SDK references other modules' `R` classes.
 
 - APK: `TeamCode/build/outputs/apk/debug/TeamCode-debug.apk`. Deploy from Android Studio Run, or
   `adb install -r` with the hub attached. Ask before deploying to the robot.
