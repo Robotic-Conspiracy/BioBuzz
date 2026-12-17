@@ -3,6 +3,12 @@
 Plain-language history of every commit and behavior change in this repo. Newest first.
 Add an entry for every commit with what changed, why, and what was verified.
 
+## save drive mode changed with Y
+
+- Pressing Y to cycle drive modes now saves the mode to `SharedPreferences("biobuzz")` like the
+  D-pad toggles do, so the chosen mode survives a restart.
+- Verified with `:TeamCode:testDebugUnitTest` (9 tests pass).
+
 ## 35c9657 - add change log rule and update docs
 
 - Added `logs.md` and made explaining every commit here a rule in `AGENTS.md` (plus skills).

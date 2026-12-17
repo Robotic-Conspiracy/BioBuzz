@@ -174,7 +174,7 @@ public class BioBuzzStarterbotTeleopMecanum extends OpMode {
             else if (driveMode == 0) setDriveMode(2);
         }
         if (gamepad1.yWasReleased()) {
-            driveMode = (driveMode + 1) % 3;
+            setDriveMode((driveMode + 1) % 3);
         }
 
         double forward = -gamepad1.left_stick_y;
