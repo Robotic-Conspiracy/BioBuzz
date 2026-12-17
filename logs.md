@@ -3,7 +3,7 @@
 Plain-language history of every commit and behavior change in this repo. Newest first.
 Add an entry for every commit with what changed, why, and what was verified.
 
-## build performance: configuration cache
+## 0d11931 - build performance: configuration cache
 
 - `gradle.properties` now enables Gradle's configuration cache (`org.gradle.configuration-cache=true`)
   alongside build caching, file-system watching and parallel sync. Repeat `testDebugUnitTest` and
