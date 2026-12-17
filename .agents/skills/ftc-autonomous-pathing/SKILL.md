@@ -14,15 +14,16 @@ Pedro Pathing `revhub` 3.0.2 + `tuning` 1.0.3. Docs: <https://pedropathing.com/d
   `foresightConfig` is tuned (max velocities/decels set). Do not reset those values without the team.
 - `PinpointConfig` offsets are in **inches** (x 3.3159, y -4.5358, y pod `REVERSED`, `MM` no longer used).
 - `FullAutoMain` runs the state machine. `Blue/FullAuto.java` supplies blue-side poses/paths only.
-- `FullAutoMain.loop()` waits 10 s after init before calling `follower.update()`. It is a deliberate
-  delay (init settle) — confirm with the team before removing.
-- `updateMove()` calls `follower.follow(path)` every loop. Pedro's `follow` starts the path; consider
-  calling it once on transition if paths keep restarting.
-- `FullAutoMain.updateShoot()` uses fixed velocity `1160` and feeds the windmill at power 0.5 while
-  launcher speed is within ±20 ticks/s of that. After 5 s it stops launcher and windmill, sets the
-  flower intake extended, and returns to `Idle`. Intake state runs 3 s at power 1.
-- `Paths` enum has jumps in values (`FlowerToShootPath1(83)`, etc.) — `getNextPath()` uses
-  `ordinal+1`, so values are legacy noise. Leave unless asked.
+- `FullAutoMain.loop()` waits `StaticData.AUTO_START_DELAY_S` (10 s) after START before calling
+  `follower.update()`. The timer starts in `start()`, not `init()`. Confirm with the team before
+  removing.
+- `updateMove()` calls `followOnce(path)`: `follower.follow(path)` runs once per path transition,
+  not every loop.
+- `FullAutoMain.updateShoot()` uses `StaticData.AUTO_SHOOT_VELOCITY` (1160) and feeds the windmill
+  at `AUTO_WINDMILL_POWER` (0.5) while launcher speed is within `AUTO_SHOOT_TOLERANCE` (±20) ticks/s.
+  After `AUTO_SHOOT_TIME_S` (5 s) it stops launcher and windmill, sets the flower intake extended,
+  and returns to `Idle`. Intake state runs `AUTO_INTAKE_TIME_S` (3 s) at power 1.
+- `Paths.getNextPath()` uses `ordinal + 1` clamped at `Done`.
 
 ## Coordinates and paths
 

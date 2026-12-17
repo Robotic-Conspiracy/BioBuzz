@@ -3,7 +3,14 @@
 Plain-language history of every commit and behavior change in this repo. Newest first.
 Add an entry for every commit with what changed, why, and what was verified.
 
-## save drive mode changed with Y
+## sync skill docs with current auto and test state
+
+- Updated the autonomous skill to match `FullAutoMain`: 10 s delay counts from START, `followOnce`
+  per path transition, `StaticData` tunables, `getNextPath()` clamps at `Done`.
+- Updated the build/deploy skill test count from 8 to 9 and added the commit hash to the Y drive
+  mode log entry.
+
+## 742335f - save drive mode changed with Y
 
 - Pressing Y to cycle drive modes now saves the mode to `SharedPreferences("biobuzz")` like the
   D-pad toggles do, so the chosen mode survives a restart.
