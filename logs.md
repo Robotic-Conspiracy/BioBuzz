@@ -3,7 +3,7 @@
 Plain-language history of every commit and behavior change in this repo. Newest first.
 Add an entry for every commit with what changed, why, and what was verified.
 
-## disable auto when hardware is missing
+## 31d075d - disable auto when hardware is missing
 
 - Auto is now disabled on a partial test bot: `FullAutoMain` checks every device during init and
   returns without moving if any is missing, showing what is missing on telemetry. `LeaveAuto`
