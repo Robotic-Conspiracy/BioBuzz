@@ -20,9 +20,10 @@ Game: **BIOBUZZ**. Shoot **POLLEN** into the **HIVE / CELLS**, collect from **FL
 
 Robot: goBILDA StarterBot with mecanum wheels and a goBILDA Pinpoint odometry computer.
 
-Missing hardware is tolerated: every device is looked up through `Hardware.optional(...)`, so the
-same APK also runs on a test bot without some (or all) of the motors and servos. The missing parts
-are skipped and the rest still works; the full robot behaves exactly as before.
+Missing hardware is tolerated for teleop: every device is looked up through `Hardware.optional(...)`,
+so the same APK also runs on a test bot without some (or all) of the motors and servos and uses
+whatever it detects. Autonomous stays disabled unless every device is detected. The full robot
+behaves exactly as before.
 
 ## Quick start
 

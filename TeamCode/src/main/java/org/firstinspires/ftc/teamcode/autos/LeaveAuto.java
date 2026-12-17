@@ -23,6 +23,7 @@ public class LeaveAuto extends OpMode {
     double rightFrontPower;
     double leftBackPower;
     double rightBackPower;
+    private boolean ready = false;
 
     @Override
     public void init() {
@@ -47,6 +48,14 @@ public class LeaveAuto extends OpMode {
             rightBackDrive.setDirection(StaticData.RIGHT_BACK_DIRECTION);
             rightBackDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         }
+        ready = leftFrontDrive != null && rightFrontDrive != null
+                && leftBackDrive != null && rightBackDrive != null;
+    }
+
+    @Override
+    public void init_loop() {
+        telemetry.addData("Auto", ready ? "ready" : "DISABLED: missing drive motors");
+        telemetry.update();
     }
 
     @Override
@@ -56,6 +65,7 @@ public class LeaveAuto extends OpMode {
 
     @Override
     public void loop() {
+        if (!ready) return;
         RunTime = (System.currentTimeMillis() / 1000.0) - StartTime;
         if (RunTime < DriveTime) {
             mecanumDrive(-1, 0, 0);

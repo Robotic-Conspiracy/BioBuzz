@@ -42,6 +42,10 @@ public abstract class FullAutoMain extends OpMode {
     private boolean closeToEnd = false;
     private double startTime = 0;
 
+    // auto needs every device; teleop is the mode that runs on a partial test bot
+    private boolean autoReady = false;
+    private String missingHardware = "";
+
     public abstract Pose GetStartPath();
     public abstract Path startToShootPath();
     public abstract Path shootToFlowerPath1();
@@ -79,11 +83,29 @@ public abstract class FullAutoMain extends OpMode {
         init_intake();
         follower = Constants.create(hardwareMap);
         if (follower != null) follower.setPose(GetStartPath());
+        missingHardware = findMissingHardware();
+        autoReady = missingHardware.isEmpty();
+    }
+
+    private String findMissingHardware() {
+        StringBuilder missing = new StringBuilder();
+        if (follower == null) addMissing(missing, "drive/pinpoint");
+        if (launcher == null) addMissing(missing, "launcher");
+        if (intake == null) addMissing(missing, "intake");
+        if (windmillServo == null) addMissing(missing, "windmill");
+        if (flowerIntake == null) addMissing(missing, "flower intake");
+        return missing.toString();
+    }
+
+    private static void addMissing(StringBuilder text, String name) {
+        if (text.length() > 0) text.append(", ");
+        text.append(name);
     }
 
     @Override
     public void init_loop() {
-        telemetry.addData("Paths", follower != null ? "ready" : "no drivetrain/pinpoint, timers only");
+        telemetry.addData("Auto", autoReady ? "ready" : "DISABLED: missing hardware");
+        if (!autoReady) telemetry.addData("Missing", missingHardware);
         telemetry.update();
     }
 
@@ -95,26 +117,23 @@ public abstract class FullAutoMain extends OpMode {
 
     @Override
     public void loop() {
+        if (!autoReady) return;
         if ((System.currentTimeMillis() / 1000.0) - startTime > StaticData.AUTO_START_DELAY_S) {
-            if (follower != null) {
-                follower.update();
-                StaticData.currentPose = follower.pose();
-            }
+            follower.update();
             updateMove();
+            StaticData.currentPose = follower.pose();
         }
     }
 
     // follow the current path once, not every loop
     private void followOnce(Path path) {
-        if (follower != null && followedPath != currentPath) {
+        if (followedPath != currentPath) {
             follower.follow(path);
             followedPath = currentPath;
         }
     }
 
-    // without a follower (test bot) treat every path as finished so the timers still run
     private boolean atPathEnd() {
-        if (follower == null) return true;
         return pathFinished(follower.atParametricEnd(), follower.distanceToEndpoint(), closeToEnd);
     }
 

@@ -145,9 +145,10 @@ train and Pinpoint names/directions from `StaticData` instead of duplicating str
 
 Every device is looked up with `Hardware.optional(...)`, which returns null when the device is not
 in the robot config, so the same APK runs on a test bot that is missing servos, motors or the
-Pinpoint. All uses are null-guarded; on the full robot nothing changes. `Constants.create()` returns
-null when the drivetrain or Pinpoint is missing and auto then runs its shoot/intake timers without
-paths. New code must null-guard hardware the same way; never call `hardwareMap.get` directly.
+Pinpoint. All uses are null-guarded; on the full robot nothing changes. Teleop runs with whatever
+is present (missing parts are skipped). Autonomous is disabled unless every device is detected and
+shows what is missing. New code must null-guard hardware the same way; never call `hardwareMap.get`
+directly.
 
 ## 6. Code style
 
@@ -165,9 +166,9 @@ paths. New code must null-guard hardware the same way; never call `hardwareMap.g
 
 - `FullAutoMain` follows each path once on transition (`followOnce`). If you change path
   transitions, check `atParametricEnd()` / `distanceToEndpoint()` behavior.
-- `FullAutoMain.follower` can be null on a test bot (no drive motors or Pinpoint). Path following
-  is skipped and `atPathEnd()` returns true so the shoot/intake timers still run. Do not add
-  unguarded `follower.` calls.
+- Auto is disabled on a partial test bot. `FullAutoMain.autoReady` is false if any device is
+  missing and `loop()` returns without moving; `LeaveAuto` needs all four drive motors. Teleop is
+  the mode that runs with partial hardware. `Constants.create()` returns null on a test bot.
 - `FullAutoMain` waits `StaticData.AUTO_START_DELAY_S` (10 s) after START before it starts moving.
   That is intentional for now. The timer starts in `start()`, not `init()`.
 - `FullAutoMain.updateShoot()` uses `StaticData.AUTO_SHOOT_VELOCITY` (1160) and feeds the windmill

@@ -22,9 +22,10 @@ drivetrain and Pinpoint names/directions from `StaticData`; keep the Pinpoint of
 
 Devices are optional. Every OpMode looks hardware up through `Hardware.optional(...)`, which
 returns null when the device is not in the robot config, so the same APK runs on a test bot with
-only some motors or servos attached. Missing parts are skipped; on the full robot nothing changes.
-`Constants.create()` returns null when the drivetrain or Pinpoint is missing, and auto then runs
-its shoot/intake timers without path following.
+only some motors or servos attached. Teleop runs with whatever is present and skips missing parts;
+on the full robot nothing changes. Autonomous (`FullAutoMain`, `LeaveAuto`) is disabled unless
+every device it needs is detected, and shows what is missing during init. `Constants.create()`
+returns null when the drivetrain or Pinpoint is missing.
 
 ## Teleop loop
 
