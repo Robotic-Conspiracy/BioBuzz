@@ -30,9 +30,11 @@ Build: Gradle 9.1.0, AGP 8.13.2, `compileSdk 34`, `minSdk 24`, `targetSdk 28`, J
 1. Do not edit `FtcRobotController/`. Override behavior from `TeamCode/`.
 2. Never commit `local.properties`, `build/`, `.gradle/`, `.idea/`, APKs.
 3. Hardware names, motor directions and Pinpoint offsets must match the physical robot. Ask the team
-   before changing them. Source of truth: `StaticData.java`, `pedro/Constants.java`.
-4. Tunables are `public static` fields with a `DEF_*` default, a range guard, and a prefs restore —
-   not magic numbers inside `loop()`.
+   before changing them. Source of truth: `StaticData.java` (hardware names/directions; `pedro/Constants.java`
+   reads them), Pinpoint offsets in `pedro/Constants.java`.
+4. Tunables are `public static` fields in `StaticData` with a `DEF_*` default, a range guard, and a
+   prefs restore/save path — not magic numbers inside `loop()`. They are `@Configurable` so Panels
+   can edit them live.
 5. Never raise launcher speed, drive scale or windmill power defaults without the drive team's OK.
    Test on blocks first.
 6. Compile and unit tests must pass before commit. Extend the tests when you change covered behavior.
@@ -40,6 +42,12 @@ Build: Gradle 9.1.0, AGP 8.13.2, `compileSdk 34`, `minSdk 24`, `targetSdk 28`, J
 8. Never force-push `master`.
 9. Comments like `/* ETHAN DONT CHANGE THIS CHUD */` mark code the team treats as load-bearing.
    Leave them.
+10. Ask the user through the harness question tool when a request is ambiguous or would change
+    major robot behavior (drive feel, shooting, intake, autonomous flow). Small internal fixes,
+    tests, docs and cleanup can proceed autonomously. If the user is away, prefer safe fixes and
+    explain the question in the final message rather than guessing a behavior change.
+11. Every commit and change must be explained in `logs.md` at the repo root. Add an entry for each
+    commit: what changed and why. Read `logs.md` to see recent robot behavior changes.
 
 ## 3. Build, test, deploy
 
@@ -63,14 +71,15 @@ Run one Gradle build at a time. Parallel builds in the same project fail on
   before installing so the two do not fight. Sloth only reloads `org.firstinspires.ftc.teamcode`
   classes — dependency changes need a full install.
 - No CI. Run the build yourself.
-- Tests (JUnit 4 + Mockito, 8 tests): `MecanumDriveMathTest` (drive math, deadzone, power scale) and
-  `DashboardVoltageGuardTest` (`inRangeOrDefault` clamping). Add tests beside them.
+- Tests (JUnit 4 + Mockito, 9 tests): `MecanumDriveMathTest` (drive math, deadzone, power scale),
+  `DashboardVoltageGuardTest` (`inRangeOrDefault` clamping) and `FullAutoPathsTest` (path enum
+  walks to Done and stops). Add tests beside them.
 
 ## 4. Repo map
 
 ```
 TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
-├── StaticData.java          hardware names/directions, launcher PID, servo positions, shared pose
+├── StaticData.java          hardware names/directions, tunables (@Configurable), prefs, shared pose
 ├── BioBuzzStarterbotTeleopMecanum.java   main teleop: drive, intake, launcher, windmill, drive modes
 ├── idk.java                 scratch OpMode for the flower intake servo
 ├── autos/
@@ -85,21 +94,26 @@ TeamCode/src/test/java/...   unit tests
 FtcRobotController/          vendored SDK
 build.dependencies.gradle    SDK, Pedro, Panels versions
 TeamCode/build.gradle        TeamCode deps (Sloth, test libs), namespace
+logs.md                      plain-language log of every commit/change
 ```
 
 How it fits together:
 
 - Teleop reads gamepad1, computes wheel powers, writes them once per loop. Intake power is
   `left_trigger - right_trigger` (motor reversed, so right trigger pulls in). Right bumper spins the
-  launcher to `LAUNCHER_TARGET_VELOCITY`, left bumper reverses it to -200, otherwise 0. The windmill
-  runs at power 1 while launcher speed is within ±30 ticks/s of target, -1 while reversing with
-  left bumper, else 0. A extends the flower intake.
+  launcher to `LAUNCHER_TARGET_VELOCITY`, left bumper reverses it to `LAUNCHER_REVERSE_VELOCITY`
+  (-200), otherwise 0. The windmill runs at `WINDMILL_POWER` (1) while launcher speed is within
+  `LAUNCHER_TARGET_TOLERANCE` (±30) ticks/s of target, `-WINDMILL_POWER` while reversing with left
+  bumper, else 0. A extends the flower intake.
 - Drive modes 0/1/2 (normal, always inverted, inverted while intaking) via D-pad up/down and Y,
   saved in `SharedPreferences("biobuzz")`.
-- Tuned values are restored from prefs in `@OnCreate onRobotCreate()`. Dashboard hookup is gone, so
-  `saveTuning()` is currently only called by commented code — check before relying on persistence.
+- Tunables live in `StaticData` with `@Configurable`. Teleop restores them from prefs in `init()`,
+  registers `StaticData` with Panels, and saves whenever a live edit changes the snapshot (also on
+  `stop()`). `@OnCreate onRobotCreate()` restores them when the Robot Controller app starts. Auto
+  restores them in `FullAutoMain.init()`.
 - Auto: `FullAutoMain.init()` builds the `Follower`, sets the start pose, and `loop()` runs the
-  path/action state machine. Alliance subclasses only define poses and paths.
+  path/action state machine after `AUTO_START_DELAY_S` (10 s) from START. Each path is followed
+  once on transition. Alliance subclasses only define poses and paths.
 
 ## 5. Hardware
 
@@ -115,6 +129,9 @@ How it fits together:
 | Flower intake | `flower_intake` | Servo, 0 = extended, 0.6 = folded |
 | Odometry | `pinpoint` | goBILDA 4-bar pods, offsets in inches |
 
+All hardware names and directions come from `StaticData`. `pedro/Constants.java` reads the drive
+train and Pinpoint names/directions from `StaticData` instead of duplicating strings.
+
 ## 6. Code style
 
 - Write for beginners. Short methods, clear names, straight-line logic. Someone must be able to
@@ -129,18 +146,21 @@ How it fits together:
 
 ## 7. Known traps
 
-- `FullAutoMain.updateMove()` calls `follower.follow(path)` every loop. Pedro's `follow` starts a
-  path, so this may restart it. Check `atParametricEnd()` / `distanceToEndpoint()` before changing.
-- `FullAutoMain` waits 10 s after init before it starts moving. That is intentional for now.
-- `FullAutoMain.updateShoot()` hardcodes `launcher.setVelocity(1160)` and feeds the windmill at 0.5
-  while within ±20 ticks/s. After 5 s it stops launcher and windmill, extends the flower intake,
-  and returns to `Idle`. Intake state runs for 3 s at power 1.
+- `FullAutoMain` follows each path once on transition (`followOnce`). If you change path
+  transitions, check `atParametricEnd()` / `distanceToEndpoint()` behavior.
+- `FullAutoMain` waits `StaticData.AUTO_START_DELAY_S` (10 s) after START before it starts moving.
+  That is intentional for now. The timer starts in `start()`, not `init()`.
+- `FullAutoMain.updateShoot()` uses `StaticData.AUTO_SHOOT_VELOCITY` (1160) and feeds the windmill
+  at `AUTO_WINDMILL_POWER` (0.5) while within `AUTO_SHOOT_TOLERANCE` (±20) ticks/s. After
+  `AUTO_SHOOT_TIME_S` (5 s) it stops launcher and windmill, extends the flower intake, and returns
+  to `Idle`. Intake state runs `AUTO_INTAKE_TIME_S` (3 s) at power 1, then `toFlowerUpdate()` Idle
+  zeroes intake and folds the servo.
 - `FullAutoMain` never calls `telemetry.update()` in `loop()`. `panelsTelemetry.update(telemetry)` is
   only called while shooting (`updateShoot()`). Add display lines there if you need auto telemetry.
-- Launcher PID lives in `StaticData` (`P=600, I=1.3, D=1.5, F=0`). Both teleop and auto use it.
-- `LAUNCHER_MIN_VELOCITY` exists in both `StaticData` (1200) and teleop (1200); the gate is unused.
-- `Blue/FullAuto.java` has several path overrides that all return the same path, plus a large
-  commented-out block. That is work in progress, not a bug to "clean up" unasked.
+- Launcher PID lives in `StaticData` (`P=600, I=1.3, D=1.5, F=0`) and is live-tunable. Both teleop
+  and auto use it.
+- `Blue/FullAuto.java` has several path overrides that all return the same path. That is work in
+  progress, not a bug to "clean up" unasked.
 - `idk.java` is a scratch servo tuner.
 - `StaticData.currentPose` is written by auto only.
 - `gradle.properties` enables parallel builds and caching. Keep one Gradle invocation at a time.
@@ -160,14 +180,18 @@ How it fits together:
 
 - [ ] Compile clean, unit tests pass.
 - [ ] Hardware names, directions, safety limits unchanged unless approved.
-- [ ] New tunables have a default, a range guard and a restore path.
+- [ ] New tunables have a default, a range guard and a restore/save path.
 - [ ] Telemetry still shows what changed.
 - [ ] Short commit message describing the behavior change. No build output.
+- [ ] `logs.md` explains what changed and why, with the commit hash.
 
 ## 10. Git
 
 Commit only at a verified checkpoint, one logical change per commit. Short, lowercase, behavior
 first: `windmill speed 0.33`, `fix launcher speed getting reset`. No AI attribution.
+
+Every commit gets an entry in `logs.md` with a plain-language explanation of what changed and why.
+Update `logs.md` in the same commit when possible, or in the immediately following docs commit.
 
 Push when a feature or fix is done, after `git fetch` + rebase + rebuild. Never force-push.
 Tag known-good competition code: `git tag -a pre-comp-YYYY-MM-DD -m "..."`.
@@ -205,3 +229,12 @@ The repo and the local IDE state must both stay fresh.
   sync Gradle first; if still broken, **File → Invalidate Caches / Restart** and rebuild.
 - Keep the `gradle` tool / `gradlew.bat` working on a clean clone: no local paths or `.idea` state
   should be required for a build, test or deploy.
+
+## 13. Questions and change log
+
+- Use the harness's question tool (OpenCode `question`, or the equivalent in your tool) when you
+  need a decision from the user: ambiguous requirements, conflicting instructions, or major robot
+  behavior changes. Do not silently pick a behavior change. Still do safe fixes/tests/docs without
+  asking.
+- Keep `logs.md` current. It is the human-readable history of robot behavior changes; every commit
+  should have a short entry saying what changed, why, and what was verified.

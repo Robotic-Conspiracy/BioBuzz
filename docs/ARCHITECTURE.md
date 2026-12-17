@@ -16,8 +16,9 @@ Robot code lives in `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/`.
 | Flower intake | `flower_intake` | Servo | 0 extended, 0.6 folded |
 | Odometry | `pinpoint` | goBILDA Pinpoint | 4-bar pods, offsets in inches |
 
-Hardware names and directions are defined in `StaticData.java`. Pedro Pathing copies of the
-drivetrain and odometry names live in `pedro/Constants.java`; keep both in sync with the robot.
+Hardware names and directions are defined in `StaticData.java`. `pedro/Constants.java` reads the
+drivetrain and Pinpoint names/directions from `StaticData`; keep the Pinpoint offsets in
+`pedro/Constants.java` in sync with the robot.
 
 ## Teleop loop
 
@@ -45,7 +46,8 @@ flowchart TD
     FL --> TEL
 ```
 
-Drive modes and tuning values are read from and written to `SharedPreferences("biobuzz")`.
+Drive modes are saved to `SharedPreferences("biobuzz")`. Tunables in `StaticData` are
+`@Configurable`; teleop restores them at startup and saves live Panels edits as they change.
 
 ## Autonomous state machine
 
@@ -54,22 +56,21 @@ Drive modes and tuning values are read from and written to `SharedPreferences("b
 ```mermaid
 stateDiagram-v2
     [*] --> Wait: init() builds Follower, setPose(start)
-    Wait --> Moving: 10 s after init, follow(path)
-    Moving --> Shooting: at path end, start 3 s shoot timer
-    Moving --> Intaking: at path end, intake on
-    Shooting --> Moving: next path
-    Intaking --> Moving: 3 s elapsed, next path
+    Wait --> Moving: AUTO_START_DELAY_S (10 s) after START, follow(path)
+    Moving --> Shooting: at path end, start 5 s shoot timer
+    Moving --> Intaking: next path, intake on for 3 s
+    Shooting --> Moving: timer done, next path
+    Intaking --> Moving: 3 s elapsed, intake off, switch to park
     Moving --> Parked: ShootToPark, fold intake
     Parked --> [*]
 ```
 
-Path order is the `Paths` enum: start → shoot → flower → shoot → flower → shoot → park.
+Path order is the `Paths` enum: start, shoot, flower, shoot, flower, shoot, park, done.
 
-While shooting: launcher `setVelocity(1160)`, windmill power 0.5 when launcher within ±20 ticks/s
-of 1160. After 5 s: launcher and windmill stop, flower intake goes to extended position, state
-returns to `Idle` and the next path starts.
+While shooting: launcher `setVelocity(AUTO_SHOOT_VELOCITY)` (1160), windmill power
+`AUTO_WINDMILL_POWER` (0.5) when launcher is within `AUTO_SHOOT_TOLERANCE` (±20) ticks/s of 1160.
+After `AUTO_SHOOT_TIME_S` (5 s): launcher and windmill stop, flower intake goes to extended
+position, state returns to `Idle` and the next path starts.
 
-While intaking: intake power 1, flower intake extended, stops after 3 s.
-
-The auto reuses the same launcher controller idea as teleop, but with its own fixed speed and
-windmill power values.
+While intaking: intake power 1, flower intake extended, stops after `AUTO_INTAKE_TIME_S` (3 s).
+All auto constants are tunable in `StaticData`.

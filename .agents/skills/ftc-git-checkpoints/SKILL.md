@@ -48,6 +48,8 @@ Rules:
 - State verification honestly: `build + tests green`, `not tested on robot`, `tested on blocks`.
 - **No AI attribution of any kind** — no `Co-authored-by`, no "generated with", no assistant names.
 - Never commit secrets. `libs/ftc.debug.keystore` is the shared debug key — leave it alone.
+- Every commit needs a plain-language entry in `logs.md` at the repo root: what changed and why.
+  Add it in the same commit when possible.
 
 ## Standard flow
 
@@ -106,4 +108,4 @@ Use `git tag -l` / `git describe --tags` to find the last good state when recove
 ## Report back
 
 After any commit/push, tell the user: the commit subject + SHA, whether it was pushed, what was
-verified, and anything left uncommitted (and why).
+verified, anything left uncommitted (and why), and confirm the `logs.md` entry was added.

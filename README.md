@@ -84,7 +84,7 @@ The windmill feeder runs automatically while the launcher is at target speed.
 
 ```
 TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
-├── StaticData.java                        hardware names, directions, launcher PID, servo positions
+├── StaticData.java                        hardware names, tunables, prefs, launcher PID, servo positions
 ├── BioBuzzStarterbotTeleopMecanum.java    main teleop
 ├── idk.java                               flower intake servo test
 ├── autos/
@@ -110,8 +110,9 @@ Connect a laptop to the robot Wi-Fi and open the Pedro tuner at
 `http://192.168.43.1:10158`. Tuned values go back into `pedro/Constants.java` or
 `StaticData.java`.
 
-Driver tuning (drive scale, deadzone, launcher target, windmill timing) is restored from
-`SharedPreferences("biobuzz")` on startup.
+Driver tuning lives in `@Configurable` `StaticData` fields: drive scale, deadzone, launcher
+PID and target speeds, windmill power and auto timings. Panels Configurables can edit them live.
+Values are saved to `SharedPreferences("biobuzz")` when changed and restored on startup.
 
 ## Libraries
 
@@ -129,6 +130,7 @@ Driver tuning (drive scale, deadzone, launcher target, windmill timing) is resto
 - `.run/` — shared Android Studio run configs (`TeamCode`, `Sloth Load`, `Unit Tests`), picked up
   automatically on clone. Local `.idea/` files stay unversioned.
 - Checkpoint flow: ask an agent to checkpoint; it verifies build + tests, commits and pushes.
+- [`logs.md`](logs.md) explains every commit and behavior change in plain language.
 
 Small changes, test before committing. Short commit messages like `windmill speed 0.33`.
 No force-pushing `master`.

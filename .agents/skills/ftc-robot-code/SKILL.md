@@ -57,13 +57,16 @@ FTC Dashboard is removed; do not add it back.
 
 ## Tunables
 
-FTC Dashboard hookup is commented out. Current state:
+All tunables live in `StaticData` with the `@Configurable` annotation:
 
-- `DEF_*` constant + `public static` field with range clamp at the use site (`inRangeOrDefault`).
-- `restoreTuning(prefs)` in `@OnCreate onRobotCreate(Context)` brings values back on app start.
-- `saveTuning(prefs)` exists but nothing calls it right now. If you add a tunable, also add it to
-  `restoreTuning`, `saveTuning` and the `DEF_*` block.
-- `@Configurable` (Panels) is used on `FullAutoMain` for live auto tuning.
+- `DEF_*` constant + `public static` field.
+- `inRangeOrDefault` / `restoreDouble` / `restoreInt` range guards at restore and use sites.
+- `restoreTuning(prefs)` in `@OnCreate onRobotCreate()` and at OpMode init brings values back.
+- `saveTuning(prefs)` is called when teleop sees a live Panels edit (via `tuningSnapshot()`) and
+  on `stop()`. If you add a tunable, also add it to `restoreTuning`, `saveTuning` and
+  `tuningSnapshot`.
+- Panels edits fields on `StaticData` live; teleop and auto call
+  `PanelsConfigurables.INSTANCE.refreshClass(StaticData.class)` on init.
 
 ## Gamepad map (teleop)
 
@@ -101,4 +104,5 @@ poses and paths.
 - [ ] Deadzone, normalization and range guards intact.
 - [ ] No blocking call in `loop()`; telemetry once per loop.
 - [ ] Compile + tests green.
+- [ ] `logs.md` updated with what changed and why.
 - [ ] Tell the user to test on blocks first.
