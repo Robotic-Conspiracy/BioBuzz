@@ -299,10 +299,12 @@ Note: `DELETE` carries a JSON body; NanoHTTPD supports reading body for DELETE v
       robot & field info + G304 validity.
 
 ### 8. Finish — IN PROGRESS
-- [ ] Rebuild + install after `Api.java`/`Profiles.java` fixes; re-verify `/profiles/delete`.
-- [ ] Docs: AGENTS.md (§ dashboard, build note), README, docs/ARCHITECTURE.md, docs/DASHBOARD.md,
-      skills, `logs.md` entries for every dashboard commit.
-- [ ] Full build/tests, cleanup test profile files on hub, robot run.
+- [x] Rebuild + install after `Api.java`/`Profiles.java` fixes; `/profiles/delete` and precision
+      verified on hub; hub profile files cleaned (list empty).
+- [x] `docs/DASHBOARD.md` written.
+- [ ] Docs remaining: AGENTS.md (§ dashboard, build note), README, docs/ARCHITECTURE.md, skills,
+      `logs.md` entries for every dashboard commit.
+- [ ] Full build/tests, final commit + push, robot run with live telemetry if available.
 - [ ] Review with user, merge to master (no force push).
 
 ## Exact verification commands
@@ -337,6 +339,21 @@ curl.exe -X POST http://127.0.0.1:8080/dashboard/api/unlock -H "Content-Type: ap
 - Web assets are APK assets (rebuild + reinstall for UI changes).
 
 ## Update log (append every ~5 min)
+
+### 2026-12-17 — checkpoint: fixes rebuilt + verified; docs started
+- Rebuilt (`testDebugUnitTest` + `assembleDebug` pass), installed on hub, waited 22 s, ping 200,
+  log `dashboard registered at /dashboard/ (22 files)`.
+- Curl re-test: `/profiles/delete` deletes `test-profile-b81b`, `smoke-test-f8a3`,
+  `precision-test-1ef4` (`{"ok":true}`, list empty each time); profile round-trip keeps
+  `x:132.2564, y:107.9911` exactly; lock afterwards.
+- Browser re-test after reinstall: Field 3D labels no longer clipped, overview camera framing
+  good; 2D map padded clear of overlay/HUD. Topbar alert pill hidden at 0 alerts. Unlock modal:
+  wrong/right flow works (`Locked` → `Unlocked`, token stored, lock banner disappears, 16 tuning
+  rows enabled), `Ctrl+K` palette opens with 28 items, Lock button returns to `Locked`.
+- Wrote `docs/DASHBOARD.md` (usage, tabs, lock/code, tuning safety, recorder, field frame/G304,
+  API table, threading rules, file map, dev/deploy, limits).
+- Remaining for finish: AGENTS.md/README/ARCHITECTURE/skills mentions, logs.md entries for all
+  dashboard commits, commit + push, plan final polish, optional robot-run test with live telemetry.
 
 ### 2026-12-17 — checkpoint: frontend complete + hub browser test
 - Completed `startpicker.js`, `field.js`, `field3d.js`, `field2d.js`, `tuning.js`, `recorder.js`,
