@@ -21,7 +21,7 @@ Living document for this feature. **Read this first when resuming.** Update the 
 | Research: SDK web server hook | done (details below) |
 | Research: G304 starting rules | done (details below) |
 | Research: field geometry + assets | partly (manual HTML + field CAD downloaded to temp; need element coordinates) |
-| Milestone 0 spike (8080 on hub) | **not started — do this first** |
+| Milestone 0 spike (8080 on hub) | **done** — SDK server on 8080 found `teamcode.web.Dashboard.register` (logged `dashboard registered at /dashboard/ (5 files)`), ping/index/assets all 200 over `adb forward` |
 | Java telemetry core | not started |
 | Settings registry | not started |
 | Frontend shell | not started |
@@ -231,15 +231,16 @@ dashboard is unlocked in the UI. Every write is echoed into the robot log.
 
 ## Milestones
 
-### 0. Spike — confirm 8080 works (do first)
-- [ ] Add `web/Dashboard.java` with a `@WebHandlerRegistrar` static method registering
-      `/dashboard/ping` returning JSON, plus a `/dashboard/` returning a placeholder page.
-- [ ] Build + install, open the app, then check on the hub:
-      `adb shell netstat -ltn` (expect `:8080`), `adb forward tcp:8080 tcp:8080`,
-      `curl http://127.0.0.1:8080/dashboard/ping`.
-- [ ] If the SDK server is not listening, start our own NanoHTTPD on 8080 from the registrar and
-      re-verify. Record which path won in this file.
-- [ ] Confirm it survives OpMode init/start/stop and an app restart.
+### 0. Spike — confirm 8080 works (do first) — DONE
+- [x] `web/Dashboard.java` with `@WebHandlerRegistrar public static void register(Context, WebHandlerManager)`
+      registering `/dashboard`, `/dashboard/`, `/dashboard/api/ping` and every `assets/web/**` file.
+- [x] Verified on hub (app restarted): log `BioBuzzDashboard: dashboard registered at /dashboard/ (5 files)`,
+      `GET /dashboard/api/ping` → 200 `{"ok":true,"robot":"BioBuzz",...}`, `/dashboard/` 200, assets 200
+      with correct MIME types. SDK server on `:8080` already running (`netstat` shows 8080 + 8081 SDK).
+      No fallback server needed.
+- [x] Still to re-check after OpModes are wired: server survives init/start/stop.
+- Decision recorded: use the SDK `CoreRobotWebServer` via `@WebHandlerRegistrar`; exact-path
+  registration from `WebAssets.list()`; `Json` is a tiny in-repo writer/parser.
 
 ### 1. Java telemetry core
 - [ ] `DashboardState`: pose (x, y, heading, Pinpoint frame), drivetrain powers, launcher
