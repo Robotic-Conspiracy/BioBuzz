@@ -3,6 +3,28 @@
 Plain-language history of every commit and behavior change in this repo. Newest first.
 Add an entry for every commit with what changed, why, and what was verified.
 
+## B button hive shot
+
+- Teleop B toggles a new `HiveShooter`: from the live Pinpoint pose it picks the closest shooting
+  spot for the selected team's hive, follows a Pedro Pathing line to it, then runs the launcher at
+  `AUTO_SHOOT_VELOCITY` and the windmill feeder while within `AUTO_SHOOT_TOLERANCE` for
+  `AUTO_SHOOT_TIME_S`.
+- `StaticData.RED_TEAM` (default `false` = blue, `true` = red) selects the team and is saved/restored
+  with the other tunables, ready for a later control source. Blue spots are top
+  `(83.5, 129, 90)` and bottom `(83.5, 15, 270)`; red spots mirror blue across field x = 72.
+  The top spot and heading match the existing blue auto shoot pose (robot faces away from its hive).
+- Pressing B again while the sequence runs aborts it: drive stops, launcher and windmill go to 0 and
+  the flower intake folds. Teleop skips its normal drive, launcher, intake and flower-intake writes
+  while the sequence owns them, and telemetry shows the sequence status and launcher goal. Without
+  drive/Pinpoint/launcher the button does nothing and telemetry says unavailable.
+- `FullAutoMain.pathFinished` and `feederPower` are now public so the teleop sequence reuses the same
+  end and feeder logic. `StaticData.restoreBoolean` guards against a wrong-type saved preference.
+- Added `HiveShooterTest` (6 tests: spot mirroring, closest spot by team, start/abort, toggle start,
+  align then shoot, missing hardware).
+- Needs the Pinpoint field pose seeded (e.g. after an auto run or by hand) for the B shot to know
+  where it is; spot positions and headings still need drive-team verification on the real field.
+- Verified: compile, 22 unit tests and `assembleDebug` pass.
+
 ## 3753073 - remove web dashboards and tuner UI
 
 - Removed the last graphical web interfaces: `com.bylazar:fullpanels` (Panels by Lazar, HTTP 8001 +

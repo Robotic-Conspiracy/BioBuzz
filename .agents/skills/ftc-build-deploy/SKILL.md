@@ -94,5 +94,5 @@ $env:ANDROID_HOME = "C:\Users\2038162\AppData\Local\Android\Sdk"
 Before saying "done":
 
 1. `:TeamCode:compileDebugJavaWithJavac` → `BUILD SUCCESSFUL`.
-2. `:TeamCode:testDebugUnitTest` → `BUILD SUCCESSFUL`, 0 failures (16 tests as of this writing).
+2. `:TeamCode:testDebugUnitTest` → `BUILD SUCCESSFUL`, 0 failures (22 tests as of this writing).
 3. `git status` shows only intended files (no `build/`, `.gradle/`, `local.properties`).

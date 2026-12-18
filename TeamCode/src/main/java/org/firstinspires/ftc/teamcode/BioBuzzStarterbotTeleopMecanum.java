@@ -59,6 +59,7 @@ import static com.qualcomm.robotcore.hardware.DcMotor.ZeroPowerBehavior.BRAKE;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import com.pedropathing.follower.Follower;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
@@ -68,6 +69,7 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 import org.firstinspires.ftc.ftccommon.external.OnCreate;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 @TeleOp(name = "Mec BioBuzz StarterBot Teleop", group = "StarterBot")
 public class BioBuzzStarterbotTeleopMecanum extends OpMode {
@@ -81,6 +83,8 @@ public class BioBuzzStarterbotTeleopMecanum extends OpMode {
     private CRServo windmillServo = null;
     private VoltageSensor voltageSensor = null;
     private Servo flowerIntake = null;
+    private Follower follower = null;
+    private HiveShooter hiveShooter = null;
 
     double leftFrontPower;
     double rightFrontPower;
@@ -93,6 +97,7 @@ public class BioBuzzStarterbotTeleopMecanum extends OpMode {
     int driveMode = 0;
     boolean dpadUpWasPressed = false;
     boolean dpadDownWasPressed = false;
+    boolean bWasPressed = false;
     SharedPreferences prefs;
     private String savedTuning = "";
 
@@ -134,17 +139,19 @@ public class BioBuzzStarterbotTeleopMecanum extends OpMode {
             intake.setZeroPowerBehavior(StaticData.INTAKE_ZERO_POWER_BEHAVIOR);
         }
 
-        if (leftFrontDrive != null) leftFrontDrive.setZeroPowerBehavior(BRAKE);
-        if (rightFrontDrive != null) rightFrontDrive.setZeroPowerBehavior(BRAKE);
-        if (leftBackDrive != null) leftBackDrive.setZeroPowerBehavior(BRAKE);
-        if (rightBackDrive != null) rightBackDrive.setZeroPowerBehavior(BRAKE);
-
         if (launcher != null) {
             launcher.setZeroPowerBehavior(BRAKE);
             launcher.setMode(StaticData.LAUNCHER_RUN_MODE);
             launcher.setPIDFCoefficients(StaticData.LAUNCHER_RUN_MODE,
                     new PIDFCoefficients(StaticData.P, StaticData.I, StaticData.D, StaticData.F));
         }
+
+        // Pedro follower for the B-button hive shot; null on a partial test bot
+        follower = Constants.create(hardwareMap);
+        hiveShooter = new HiveShooter(
+                follower == null ? null : new HiveShooter.FollowerDrive(follower),
+                launcher, windmillServo, flowerIntake);
+        setDriveBrake();
 
         telemetry.addData("Status", "Initialized");
     }
@@ -160,51 +167,91 @@ public class BioBuzzStarterbotTeleopMecanum extends OpMode {
         // seed the edge detection so a button held at START does not count as a fresh press
         dpadUpWasPressed = gamepad1.dpad_up;
         dpadDownWasPressed = gamepad1.dpad_down;
+        bWasPressed = gamepad1.b;
     }
 
     @Override
     public void loop() {
-        // dpad up toggles always-inverted drive, dpad down toggles invert-while-intake
+        // edge detection keeps running during the sequence so presses are not replayed after it
         boolean upPressed = gamepad1.dpad_up && !dpadUpWasPressed;
         boolean downPressed = gamepad1.dpad_down && !dpadDownWasPressed;
+        boolean yReleased = gamepad1.yWasReleased();
         dpadUpWasPressed = gamepad1.dpad_up;
         dpadDownWasPressed = gamepad1.dpad_down;
-        if (upPressed && !downPressed) {
-            if (driveMode == 1) setDriveMode(0);
-            else if (driveMode == 0) setDriveMode(1);
-        } else if (downPressed && !upPressed) {
-            if (driveMode == 2) setDriveMode(0);
-            else if (driveMode == 0) setDriveMode(2);
-        }
-        if (gamepad1.yWasReleased()) {
-            setDriveMode((driveMode + 1) % 3);
-        }
+        boolean bPressed = gamepad1.b && !bWasPressed;
+        bWasPressed = gamepad1.b;
 
-        double forward = -gamepad1.left_stick_y;
-        double strafe = -gamepad1.left_stick_x;
-        double rotate = gamepad1.right_stick_x;
-
-        boolean intakeActive = Math.abs(gamepad1.right_trigger - gamepad1.left_trigger) > 0.05;
-        boolean driveFlipped = (driveMode == 1) || (driveMode == 2 && intakeActive);
-        if (driveFlipped) {
-            forward = -forward;
-            strafe = -strafe;
-        }
-
-        mecanumDrive(forward, strafe, rotate);
-
-        // right trigger = negative power = intake in (motor is reversed), left trigger = reverse
-        intakePower = gamepad1.left_trigger - gamepad1.right_trigger;
-
-        launch();
-
-        if (intake != null) intake.setPower(intakePower);
-        if (flowerIntake != null) {
-            if (gamepad1.a) {
-                flowerIntake.setPosition(StaticData.extendedPosition);
+        boolean teleopControl = true;
+        if (hiveShooter != null) {
+            if (hiveShooter.isActive()) {
+                teleopControl = false;
+                if (bPressed) {
+                    hiveShooter.abort();
+                } else {
+                    hiveShooter.update();
+                }
+                if (!hiveShooter.isActive()) setDriveBrake();
             } else {
-                flowerIntake.setPosition(StaticData.foldedPosition);
+                if (follower != null) follower.localizer.update();
+                if (bPressed) {
+                    hiveShooter.start();
+                    if (hiveShooter.isActive()) {
+                        teleopControl = false;
+                        if (intake != null) intake.setPower(0);
+                        hiveShooter.update();
+                    }
+                }
             }
+        }
+
+        boolean driveFlipped = false;
+        if (teleopControl) {
+            // dpad up toggles always-inverted drive, dpad down toggles invert-while-intake
+            if (upPressed && !downPressed) {
+                if (driveMode == 1) setDriveMode(0);
+                else if (driveMode == 0) setDriveMode(1);
+            } else if (downPressed && !upPressed) {
+                if (driveMode == 2) setDriveMode(0);
+                else if (driveMode == 0) setDriveMode(2);
+            }
+            if (yReleased) {
+                setDriveMode((driveMode + 1) % 3);
+            }
+
+            double forward = -gamepad1.left_stick_y;
+            double strafe = -gamepad1.left_stick_x;
+            double rotate = gamepad1.right_stick_x;
+
+            boolean intakeActive = Math.abs(gamepad1.right_trigger - gamepad1.left_trigger) > 0.05;
+            driveFlipped = (driveMode == 1) || (driveMode == 2 && intakeActive);
+            if (driveFlipped) {
+                forward = -forward;
+                strafe = -strafe;
+            }
+
+            mecanumDrive(forward, strafe, rotate);
+
+            // right trigger = negative power = intake in (motor is reversed), left trigger = reverse
+            intakePower = gamepad1.left_trigger - gamepad1.right_trigger;
+
+            launch();
+
+            if (intake != null) intake.setPower(intakePower);
+            if (flowerIntake != null) {
+                if (gamepad1.a) {
+                    flowerIntake.setPosition(StaticData.extendedPosition);
+                } else {
+                    flowerIntake.setPosition(StaticData.foldedPosition);
+                }
+            }
+        } else {
+            // hive shot owns drive, launcher, windmill and flower intake this loop
+            intakePower = 0;
+            leftFrontPower = 0;
+            rightFrontPower = 0;
+            leftBackPower = 0;
+            rightBackPower = 0;
+            windmillPower = 0;
         }
 
         // save any tuning value that changed
@@ -214,24 +261,28 @@ public class BioBuzzStarterbotTeleopMecanum extends OpMode {
             savedTuning = tuning;
         }
 
+        boolean hiveShot = hiveShooter != null && hiveShooter.isActive();
+        int launcherGoal = hiveShot ? StaticData.AUTO_SHOOT_VELOCITY : StaticData.LAUNCHER_TARGET_VELOCITY;
+        int launcherTolerance = hiveShot ? StaticData.AUTO_SHOOT_TOLERANCE : StaticData.LAUNCHER_TARGET_TOLERANCE;
+        double shownWindmillPower = hiveShot ? hiveShooter.windmillPower() : windmillPower;
         double launcherVel = launcher != null ? launcher.getVelocity() : 0;
         boolean launcherReady = launcher != null
-                && Math.abs(launcherVel - StaticData.LAUNCHER_TARGET_VELOCITY)
-                <= StaticData.LAUNCHER_TARGET_TOLERANCE;
+                && Math.abs(launcherVel - launcherGoal) <= launcherTolerance;
         String intakeState = intakePower < -0.05 ? "intaking"
                 : (intakePower > 0.05 ? "reversing" : "off");
-        String feederState = windmillPower > 0.05 ? "feeding"
-                : (windmillPower < -0.05 ? "reversing" : "off");
+        String feederState = shownWindmillPower > 0.05 ? "feeding"
+                : (shownWindmillPower < -0.05 ? "reversing" : "off");
         String launcherState = launcher == null ? "not connected"
                 : (launcherReady ? "READY" : "spinning up");
+        if (hiveShooter != null) telemetry.addData("Hive B", hiveShooter.statusText());
         telemetry.addData("Launcher", "%s (goal %d, speed %.0f)",
                 launcherState,
-                StaticData.LAUNCHER_TARGET_VELOCITY, launcherVel);
+                launcherGoal, launcherVel);
         // numeric copies so the Graph view can plot them
         telemetry.addData("launcherVel", launcherVel);
-        telemetry.addData("launcherTarget", StaticData.LAUNCHER_TARGET_VELOCITY);
+        telemetry.addData("launcherTarget", launcherGoal);
         telemetry.addData("Intake", "%s, feeder %s", intakeState, feederState);
-        telemetry.addData("Feeder power", windmillPower);
+        telemetry.addData("Feeder power", shownWindmillPower);
         telemetry.addData("Drive", "LF %.0f%% RF %.0f%% LB %.0f%% RB %.0f%% @ %.0f%%",
                 leftFrontPower * 100, rightFrontPower * 100,
                 leftBackPower * 100, rightBackPower * 100,
@@ -246,7 +297,15 @@ public class BioBuzzStarterbotTeleopMecanum extends OpMode {
 
     @Override
     public void stop() {
+        if (hiveShooter != null) hiveShooter.abort();
         if (prefs != null) StaticData.saveTuning(prefs);
+    }
+
+    void setDriveBrake() {
+        if (leftFrontDrive != null) leftFrontDrive.setZeroPowerBehavior(BRAKE);
+        if (rightFrontDrive != null) rightFrontDrive.setZeroPowerBehavior(BRAKE);
+        if (leftBackDrive != null) leftBackDrive.setZeroPowerBehavior(BRAKE);
+        if (rightBackDrive != null) rightBackDrive.setZeroPowerBehavior(BRAKE);
     }
 
     void setDriveMode(int mode) {

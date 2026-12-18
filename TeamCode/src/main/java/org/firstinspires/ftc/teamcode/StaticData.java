@@ -28,6 +28,7 @@ public class StaticData {
     private static final double DEF_AUTO_START_DELAY_S = 10.0;
     private static final double DEF_DRIVE_POWER_SCALE = 1.0;
     private static final double DEF_DRIVE_DEADZONE = 0.1;
+    private static final boolean DEF_RED_TEAM = false;
 
     // launcher PID and teleop speeds
     public static double P = DEF_P;
@@ -50,6 +51,9 @@ public class StaticData {
     // drive speed cap and stick deadzone
     public static double DRIVE_POWER_SCALE = DEF_DRIVE_POWER_SCALE;
     public static double DRIVE_DEADZONE = DEF_DRIVE_DEADZONE;
+
+    // alliance side for the B-button hive shot; false = blue, true = red
+    public static boolean RED_TEAM = DEF_RED_TEAM;
 
     // hardware names and directions (must match the robot config)
     public static final String LAUNCHER_NAME = "launcher";
@@ -99,6 +103,7 @@ public class StaticData {
             AUTO_START_DELAY_S = restoreDouble(p, "AUTO_START_DELAY_S", DEF_AUTO_START_DELAY_S, 0, 30);
             DRIVE_POWER_SCALE = restoreDouble(p, "DRIVE_POWER_SCALE", DEF_DRIVE_POWER_SCALE, 0, 1);
             DRIVE_DEADZONE = restoreDouble(p, "DRIVE_DEADZONE", DEF_DRIVE_DEADZONE, 0, 0.9);
+            RED_TEAM = restoreBoolean(p, "RED_TEAM", DEF_RED_TEAM);
         } catch (ClassCastException e) {
             // storage was messed with by hand, keep code defaults
         }
@@ -122,6 +127,7 @@ public class StaticData {
                 .putLong("AUTO_START_DELAY_S", Double.doubleToRawLongBits(AUTO_START_DELAY_S))
                 .putLong("DRIVE_POWER_SCALE", Double.doubleToRawLongBits(DRIVE_POWER_SCALE))
                 .putLong("DRIVE_DEADZONE", Double.doubleToRawLongBits(DRIVE_DEADZONE))
+                .putBoolean("RED_TEAM", RED_TEAM)
                 .apply();
     }
 
@@ -131,7 +137,7 @@ public class StaticData {
                 + LAUNCHER_TARGET_VELOCITY + "," + LAUNCHER_REVERSE_VELOCITY + "," + LAUNCHER_TARGET_TOLERANCE + ","
                 + WINDMILL_POWER + "," + AUTO_SHOOT_VELOCITY + "," + AUTO_SHOOT_TOLERANCE + ","
                 + AUTO_WINDMILL_POWER + "," + AUTO_SHOOT_TIME_S + "," + AUTO_INTAKE_TIME_S + ","
-                + AUTO_START_DELAY_S + "," + DRIVE_POWER_SCALE + "," + DRIVE_DEADZONE;
+                + AUTO_START_DELAY_S + "," + DRIVE_POWER_SCALE + "," + DRIVE_DEADZONE + "," + RED_TEAM;
     }
 
     // outside the range or not a real number: fall back to the default
@@ -149,5 +155,13 @@ public class StaticData {
     static int restoreInt(SharedPreferences p, String key, int def, int min, int max) {
         int saved = p.getInt(key, def);
         return (saved < min || saved > max) ? def : saved;
+    }
+
+    static boolean restoreBoolean(SharedPreferences p, String key, boolean def) {
+        try {
+            return p.getBoolean(key, def);
+        } catch (ClassCastException e) {
+            return def;
+        }
     }
 }

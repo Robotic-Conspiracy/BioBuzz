@@ -47,7 +47,10 @@ flowchart TD
     BUMP -->|none| LS0[launcher 0]
     LSP --> WIND[windmill +1 while near target]
     G --> AKEY{A held} --> FL[flower intake 0 / 0.6]
-    PW --> TEL[telemetry.update]
+    G --> BKEY{B pressed} --> HS[HiveShooter: closest spot for RED_TEAM -> align -> shoot]
+    HS -->|B again| ABORT[abort: stop drive, launcher/windmill 0]
+    HS --> TEL[telemetry.update]
+    PW --> TEL
     IM --> TEL
     WIND --> TEL
     FL --> TEL
@@ -55,6 +58,19 @@ flowchart TD
 
 Drive modes are saved to `SharedPreferences("biobuzz")`. Tunables in `StaticData` are restored
 from prefs at startup and saved on change. There is no live web dashboard.
+
+### Teleop hive shot (B)
+
+`StaticData.RED_TEAM` (`false` = blue default, `true` = red) picks the alliance for the B shot.
+`HiveShooter` owns drive, launcher, windmill and flower intake while active, so the normal
+teleop writes are skipped for those devices that loop. Pressing B starts a sequence from the
+current Pinpoint pose (`Constants.create()` builds the `Follower`; the localizer is updated each
+idle teleop loop). It picks the closest of that team's two shooting spots in `HiveShooter.java`
+(blue top/bottom; red is mirrored across field x = 72), follows a Pedro linear path to it, then
+stops the drive and runs the launcher at `AUTO_SHOOT_VELOCITY` with the windmill feeder at
+`AUTO_WINDMILL_POWER` while within `AUTO_SHOOT_TOLERANCE`, for `AUTO_SHOOT_TIME_S`. Pressing B
+again before it finishes aborts: drive stops, launcher and windmill go to 0, flower intake folds.
+On a bot without the drivetrain or Pinpoint the sequence is unavailable (shows it on telemetry).
 
 ## Autonomous state machine
 

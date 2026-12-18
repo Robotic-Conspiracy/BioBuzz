@@ -83,17 +83,19 @@ because the SDK references other modules' `R` classes.
   before installing so the two do not fight. Sloth only reloads `org.firstinspires.ftc.teamcode`
   classes — dependency changes need a full install.
 - No CI. Run the build yourself.
-- Tests (JUnit 4 + Mockito, 16 tests): `MecanumDriveMathTest` (drive math, deadzone, power scale),
+- Tests (JUnit 4 + Mockito, 22 tests): `MecanumDriveMathTest` (drive math, deadzone, power scale),
   `DashboardVoltageGuardTest` (`inRangeOrDefault` clamping), `HardwareOptionalTest` (missing
-  hardware returns null), `FullAutoPathsTest` (path enum walks to Done and stops, path-end check)
-  and `FullAutoShootTest` (auto feeder power vs launcher speed). Add tests beside them.
+  hardware returns null), `FullAutoPathsTest` (path enum walks to Done and stops, path-end check),
+  `FullAutoShootTest` (auto feeder power vs launcher speed) and `HiveShooterTest` (team spot
+  mirroring, closest spot, start/abort, align then shoot, missing hardware). Add tests beside them.
 
 ## 4. Repo map
 
 ```
 TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
 ├── StaticData.java          hardware names/directions, tunables, prefs, shared pose
-├── BioBuzzStarterbotTeleopMecanum.java   main teleop: drive, intake, launcher, windmill, drive modes
+├── BioBuzzStarterbotTeleopMecanum.java   main teleop: drive, intake, launcher, windmill, drive modes, B shot
+├── HiveShooter.java         B-button hive shot: closest spot, Pedro align path, launcher + windmill
 ├── idk.java                 scratch OpMode for the flower intake servo
 ├── autos/
 │   ├── FullAutoMain.java    abstract auto state machine (paths + shoot/intake timers)
@@ -118,6 +120,15 @@ How it fits together:
   bumper, else 0. A extends the flower intake.
 - Drive modes 0/1/2 (normal, always inverted, inverted while intaking) via D-pad up/down and Y,
   saved in `SharedPreferences("biobuzz")`.
+- B in teleop toggles `HiveShooter`: it picks the closest shooting spot around the selected team's
+  hive (`StaticData.RED_TEAM`, false = blue, true = red; spots in `HiveShooter.java`, red mirrored
+  across field x = 72), builds a Pedro linear path from the current Pinpoint pose (`follower.pose()`)
+  and follows it. When the path finishes it stops the drive and runs the launcher at
+  `AUTO_SHOOT_VELOCITY` with the windmill feeder until `AUTO_SHOOT_TIME_S`. Press B again while
+  active to abort: drive stops, launcher and windmill go to 0, flower intake folds. Teleop skips its
+  normal drive/launcher/intake writes while the sequence owns them. `Constants.create()` returning
+  null (partial bot) leaves the sequence unavailable instead of crashing. The follower localizer is
+  updated every idle teleop loop so the shot starts from the live pose.
 - Tunables live in `StaticData`. Teleop restores them from prefs in `init()` and saves when they
   change (also on `stop()`). `@OnCreate onRobotCreate()` restores them when the Robot Controller
   app starts. Auto restores them in `FullAutoMain.init()`.

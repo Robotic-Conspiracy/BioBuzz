@@ -82,10 +82,12 @@ All tunables live in `StaticData` as plain static fields:
 | A | flower intake extended; released = folded |
 | D-pad up / down | toggle drive mode 1 / 2, press again to return to 0 |
 | Y | cycle drive modes 0 → 1 → 2 |
+| B | start `HiveShooter` (closest spot for `StaticData.RED_TEAM`, align, shoot); press again to abort |
 
 Drive modes: 0 normal, 1 always inverted, 2 inverted while intake active. Saved in
 `SharedPreferences("biobuzz")`. `mecanumDrive()` applies `DRIVE_DEADZONE`, normalizes, then
-multiplies by `DRIVE_POWER_SCALE`. Do not bypass those.
+multiplies by `DRIVE_POWER_SCALE`. Do not bypass those. While `HiveShooter` is active it owns
+drive, launcher, windmill and flower intake; teleop skips its normal writes for them.
 
 ## Tests
 

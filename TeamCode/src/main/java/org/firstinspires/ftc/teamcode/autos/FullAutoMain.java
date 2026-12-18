@@ -129,7 +129,7 @@ public abstract class FullAutoMain extends OpMode {
         return pathFinished(follower.atParametricEnd(), follower.distanceToEndpoint(), closeToEnd);
     }
 
-    static boolean pathFinished(boolean atParametricEnd, double distanceToEndpoint, boolean closeToEnd) {
+    public static boolean pathFinished(boolean atParametricEnd, double distanceToEndpoint, boolean closeToEnd) {
         return atParametricEnd || distanceToEndpoint < 1.5 || closeToEnd;
     }
 
@@ -200,7 +200,7 @@ public abstract class FullAutoMain extends OpMode {
         }
     }
 
-    static double feederPower(double velocity, double target, double tolerance, double power) {
+    public static double feederPower(double velocity, double target, double tolerance, double power) {
         return Math.abs(velocity - target) <= tolerance ? power : 0;
     }
 

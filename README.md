@@ -65,7 +65,7 @@ More detail, including the auto state machine and hardware map: [`docs/ARCHITECT
 
 | OpMode | Type | What it does |
 |---|---|---|
-| `BioBuzzStarterbotTeleopMecanum` | TeleOp | Driver control: drive, intake, launcher, windmill |
+| `BioBuzzStarterbotTeleopMecanum` | TeleOp | Driver control: drive, intake, launcher, windmill, B hive shot |
 | `LeaveAuto` | Autonomous | Drives backward 0.5 s |
 | `FullAutoBlue` | Autonomous | Blue-side Pedro Pathing auto |
 | `idk` | TeleOp | Scratch servo tuner for the flower intake |
@@ -82,8 +82,11 @@ More detail, including the auto state machine and hardware map: [`docs/ARCHITECT
 | A | Extend flower intake |
 | D-pad up/down | Toggle drive mode 1 / 2 |
 | Y | Cycle drive modes 0 → 1 → 2 |
+| B | Start the hive shot: drive to the closest shooting spot for the selected team, then shoot; press B again to abort |
 
-The windmill feeder runs automatically while the launcher is at target speed.
+The windmill feeder runs automatically while the launcher is at target speed. `StaticData.RED_TEAM`
+selects the team for the B hive shot (`false` = blue, default; `true` = red). Shooting spots live in
+`HiveShooter.java`; red spots mirror blue across the field center.
 
 ## Repo map
 
@@ -91,6 +94,7 @@ The windmill feeder runs automatically while the launcher is at target speed.
 TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
 ├── StaticData.java                        hardware names, tunables, prefs, launcher PID, servo positions
 ├── BioBuzzStarterbotTeleopMecanum.java    main teleop
+├── HiveShooter.java                       B-button align-and-shoot sequence
 ├── idk.java                               flower intake servo test
 ├── autos/
 │   ├── FullAutoMain.java                  auto state machine
@@ -112,8 +116,8 @@ Don't edit `FtcRobotController/` — that is the vendored FTC SDK.
 No web dashboards are installed. Tuned values go into `pedro/Constants.java` or `StaticData.java`.
 
 Driver tuning lives in `StaticData` static fields: drive scale, deadzone, launcher PID and target
-speeds, windmill power and auto timings. Values are saved to `SharedPreferences("biobuzz")` when
-changed and restored on startup.
+speeds, windmill power, auto timings and the `RED_TEAM` selector for the B hive shot. Values are
+saved to `SharedPreferences("biobuzz")` when changed and restored on startup.
 
 ## Libraries
 
