@@ -31,7 +31,9 @@ Libraries (`build.dependencies.gradle`, `TeamCode/build.gradle`):
 | Sloth (`dev.frozenmilk.sinister`) | 0.3.2 + `dev.frozenmilk:Load` 0.3.2 | hot reload loader |
 
 FTC Dashboard, Slothboard dashboard, Road Runner, Panels by Lazar and the Pedro `tuning` web
-autotuner are removed. Do not re-add them or any web dashboard/server.
+autotuner are removed. Do not re-add those libraries. The only web UI is our own dashboard in
+`TeamCode/.../web/` + `TeamCode/src/main/assets/web/` (served on 8080 by the SDK web server;
+see `docs/DASHBOARD.md`, `plan.md`). No external dashboard/server dependency.
 
 Build: Gradle 9.1.0, AGP 8.13.2, `compileSdk 34`, `minSdk 24`, `targetSdk 28`, Java 8 source on JDK 21.
 
@@ -43,7 +45,9 @@ Build: Gradle 9.1.0, AGP 8.13.2, `compileSdk 34`, `minSdk 24`, `targetSdk 28`, J
    before changing them. Source of truth: `StaticData.java` (hardware names/directions; `pedro/Constants.java`
    reads them), Pinpoint offsets in `pedro/Constants.java`.
 4. Tunables are `public static` fields in `StaticData` with a `DEF_*` default, a range guard, and a
-   prefs restore/save path — not magic numbers inside `loop()`. There is no live web dashboard.
+   prefs restore/save path — not magic numbers inside `loop()`. The web dashboard tuning tab edits
+   them through `web/Settings.java` (queued, range-checked, applied on the OpMode loop thread).
+   Every new `StaticData` tunable needs a `Settings.Def` entry (`DashboardRegistryTest` enforces).
 5. Never raise launcher speed, drive scale or windmill power defaults without the drive team's OK.
    Test on blocks first.
 6. Compile and unit tests must pass before commit. Extend the tests when you change covered behavior.
@@ -83,10 +87,16 @@ because the SDK references other modules' `R` classes.
   before installing so the two do not fight. Sloth only reloads `org.firstinspires.ftc.teamcode`
   classes — dependency changes need a full install.
 - No CI. Run the build yourself.
-- Tests (JUnit 4 + Mockito, 16 tests): `MecanumDriveMathTest` (drive math, deadzone, power scale),
+- Tests (JUnit 4 + Mockito, 23 tests): `MecanumDriveMathTest` (drive math, deadzone, power scale),
   `DashboardVoltageGuardTest` (`inRangeOrDefault` clamping), `HardwareOptionalTest` (missing
-  hardware returns null), `FullAutoPathsTest` (path enum walks to Done and stops, path-end check)
-  and `FullAutoShootTest` (auto feeder power vs launcher speed). Add tests beside them.
+  hardware returns null), `FullAutoPathsTest` (path enum walks to Done and stops, path-end check),
+  `FullAutoShootTest` (auto feeder power vs launcher speed) and `DashboardRegistryTest` (tunable
+  descriptor coverage, range guards, settings queue/drain, JSON, recorder). Add tests beside them.
+- Dashboard (`docs/DASHBOARD.md`): served by the SDK `CoreRobotWebServer` on port 8080 via
+  `@WebHandlerRegistrar web/Dashboard.java`. Frontend lives in `TeamCode/src/main/assets/web/` and
+  is bundled in the APK — rebuild/reinstall after UI edits. Test on the hub: `adb forward
+  tcp:8080 tcp:8080` then `http://127.0.0.1:8080/dashboard/` (app takes ~15 s to start).
+  Unlock code is `biobuzz`.
 
 ## 4. Repo map
 
@@ -99,9 +109,21 @@ TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
 │   ├── FullAutoMain.java    abstract auto state machine (paths + shoot/intake timers)
 │   ├── LeaveAuto.java       drive backward 0.5 s, no sensors
 │   └── Blue/FullAuto.java   blue-side poses and paths
-└── pedro/
-    └── Constants.java       drivetrain, Pinpoint and Foresight configs, Follower factory
+├── pedro/
+│   └── Constants.java       drivetrain, Pinpoint and Foresight configs, Follower factory
+└── web/                     web dashboard backend
+    ├── Dashboard.java       @WebHandlerRegistrar entry, path + asset registration
+    ├── WebAssets.java       lists/serves assets/web/** files, MIME types
+    ├── Json.java            tiny JSON writer + parser
+    ├── DashboardState.java  live snapshot written by OpMode loop, read by web threads
+    ├── Settings.java        tunable descriptors, range checks, apply queue/drain on OpMode thread
+    ├── Api.java             /dashboard/api/* handlers, unlock token, body parsing
+    ├── Recorder.java        loop-sampled recording ring buffer
+    └── Profiles.java        hub profile JSON files
+TeamCode/src/main/assets/web/  dashboard frontend (index.html, styles/app.css, app/*.js, vendor/three)
 TeamCode/src/test/java/...   unit tests
+docs/DASHBOARD.md            dashboard usage, API, threading, limits
+plan.md                      dashboard build plan, research + resume state
 FtcRobotController/          vendored SDK
 build.dependencies.gradle    SDK, Pedro versions
 TeamCode/build.gradle        TeamCode deps (Sloth, test libs), namespace
@@ -124,6 +146,11 @@ How it fits together:
 - Auto: `FullAutoMain.init()` builds the `Follower`, sets the start pose, and `loop()` runs the
   path/action state machine after `AUTO_START_DELAY_S` (10 s) from START. Each path is followed
   once on transition. Alliance subclasses only define poses and paths.
+- Dashboard: teleop and `FullAutoMain` call `Settings.drain()` at the top of `loop()`, publish
+  telemetry/pose/events to `web/DashboardState`, and call `Recorder.sample()`. Web handlers only
+  read/copy state and queue edits; they never touch hardware. `Settings.queue` validates and a
+  `drain()` applies + saves prefs on the OpMode thread. Tuning UI stages edits and confirms risky
+  ones. The dashboard does not start/stop OpModes.
 
 ## 5. Hardware
 
@@ -182,11 +209,19 @@ directly.
 - `Blue/FullAuto.java` has several path overrides that all return the same path. That is work in
   progress, not a bug to "clean up" unasked.
 - `idk.java` is a scratch servo tuner.
-- `StaticData.currentPose` is written by auto only.
+- `StaticData.currentPose` is written by auto only. Teleop does not publish a Pinpoint pose, so
+  `DashboardState.poseValid` is false until an autonomous run; the Overview/Field tabs handle it.
+- Dashboard traps: every URL must be registered exactly (`WebAssets.list()` auto-registers assets
+  under `assets/web/`); DELETE bodies are unreadable in NanoHTTPD, so profile delete is
+  `POST /profiles/delete`; telemetry numbers round to 3 decimals in `Json.finite` (profiles keep 6
+  in `Profiles.write`); the hub logs `dashboard registered at /dashboard/ (N files)`; the app
+  needs ~15 s after `am start` before `:8080` answers; `fielddata.js` coordinates are approximate;
+  UI edits need an APK rebuild/reinstall.
 - `gradle.properties` enables parallel builds and caching. Keep one Gradle invocation at a time.
 
 ## 8. Resources
 
+- Dashboard guide: `docs/DASHBOARD.md`
 - Game manual: <https://ftc-resources.firstinspires.org/ftc/game/manual?season=biobuzz>
 - FTC docs: <https://ftc-docs.firstinspires.org/>
 - FTC SDK: <https://github.com/FIRST-Tech-Challenge/FtcRobotController>

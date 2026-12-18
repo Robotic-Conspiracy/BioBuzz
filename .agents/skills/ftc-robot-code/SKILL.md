@@ -53,10 +53,12 @@ telemetry.update();                           // once per loop
 ```
 
 Keep existing keys (`launcherVel`, `launcherTarget`, `batteryV`, ...) — graphs use them.
-No web dashboards. Telemetry is `telemetry.addData(...)` + `telemetry.update()` on Driver Station.
+Telemetry is `telemetry.addData(...)` + `telemetry.update()` on Driver Station. Teleop and auto
+also publish the same values (plus gamepad/pose/events) to `web/DashboardState` for the team
+dashboard; see `docs/DASHBOARD.md`.
 
 FTC Dashboard, Slothboard dashboard, Panels and the Pedro tuner web UI are removed; do not add
-them back.
+them back. The only web UI is `TeamCode/.../web/` + `assets/web/` on the SDK web server (port 8080).
 
 ## Tunables
 

@@ -54,7 +54,9 @@ flowchart TD
 ```
 
 Drive modes are saved to `SharedPreferences("biobuzz")`. Tunables in `StaticData` are restored
-from prefs at startup and saved on change. There is no live web dashboard.
+from prefs at startup and saved on change. At the top of every loop the OpMode calls
+`Settings.drain()` and publishes telemetry/gamepad to `DashboardState` (and samples `Recorder`);
+web server threads only read that snapshot. See [`DASHBOARD.md`](DASHBOARD.md).
 
 ## Autonomous state machine
 
@@ -81,3 +83,24 @@ position, state returns to `Idle` and the next path starts.
 
 While intaking: intake power 1, flower intake extended, stops after `AUTO_INTAKE_TIME_S` (3 s).
 All auto constants are tunable in `StaticData`.
+
+## Web dashboard
+
+`web/Dashboard.java` registers `/dashboard/` and every file in `assets/web/` (plus
+`/dashboard/api/*`) on the SDK's `CoreRobotWebServer` (NanoHTTPD, port 8080) through
+`@WebHandlerRegistrar`.
+
+```
+Teleop / FullAutoMain loop thread          SDK web server thread(s)
+  Settings.drain()  <-- edits queued <-----  POST /api/settings (range checked, token)
+  write DashboardState (volatile) ------->  GET  /api/state (JSON copy, ring buffers)
+  Recorder.sample()                         POST /api/record/start|stop (flag only)
+```
+
+- Telemetry is published by `BioBuzzStarterbotTeleopMecanum.loop()`; `FullAutoMain.loop()` adds
+  auto path/state, Pinpoint pose, trail points and path events.
+- No hardware is touched from a web thread. `Settings.queue` only stores pending values;
+  `drain()` runs on the OpMode loop.
+- Frontend is plain ES modules + CSS + vendored Three.js r169; no Node build step, no internet on
+  the hub. Assets are bundled in the APK.
+- Field/start pose rules and limits are in [`DASHBOARD.md`](DASHBOARD.md).

@@ -96,24 +96,38 @@ TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
 │   ├── FullAutoMain.java                  auto state machine
 │   ├── LeaveAuto.java                     simple leave auto
 │   └── Blue/FullAuto.java                 blue auto poses and paths
-└── pedro/
-    └── Constants.java                     Pedro Pathing configs and Follower factory
-TeamCode/src/test/java/...                 JUnit tests (drive math, tuning guards, auto paths, feeder)
-FtcRobotController/                        FTC SDK (do not edit)
-docs/                                      architecture notes
-.agents/                                   AI skills + tool setup
-.run/                                      shared Android Studio run configs
+├── web/                                       dashboard backend on the SDK web server (port 8080)
+│   ├── Dashboard.java                         registrar, assets, API routes
+│   ├── DashboardState.java / Settings.java    live snapshot, tunables queue (OpMode thread)
+│   ├── Api.java / Profiles.java / Recorder.java  API, hub profiles, recording buffer
+│   └── WebAssets.java / Json.java             asset listing + JSON
+├── pedro/
+│   └── Constants.java                         Pedro Pathing configs and Follower factory
+TeamCode/src/main/assets/web/                    dashboard frontend (HTML/CSS/JS + vendored Three.js)
+TeamCode/src/test/java/...                     JUnit tests (23: drive math, tuning, hardware, auto, dashboard)
+FtcRobotController/                              FTC SDK (do not edit)
+docs/                                            architecture notes + dashboard guide
+.agents/                                         AI skills + tool setup
+.run/                                            shared Android Studio run configs
+plan.md                                          dashboard build plan and research notes
 ```
 
 Don't edit `FtcRobotController/` — that is the vendored FTC SDK.
 
-## Tuning
+## Web dashboard and tuning
 
-No web dashboards are installed. Tuned values go into `pedro/Constants.java` or `StaticData.java`.
+The team dashboard is served by the robot on port 8080: open `http://<hub-ip>:8080/dashboard/`
+(default hub IP `192.168.43.1`) or `adb forward tcp:8080 tcp:8080` then
+`http://127.0.0.1:8080/dashboard/`. It shows live telemetry, a 3D field + StarterBot, the gamepad,
+and an auto timeline, and it records/replays matches. It does **not** start/stop OpModes or drive.
 
-Driver tuning lives in `StaticData` static fields: drive scale, deadzone, launcher PID and target
-speeds, windmill power and auto timings. Values are saved to `SharedPreferences("biobuzz")` when
-changed and restored on startup.
+Unlock code for edits: `biobuzz` (the dashboard starts locked; tuning, resets and recording need
+the token). Tuning edits are staged, range-checked, confirmed for risky values, then applied on
+the OpMode loop thread and saved to `SharedPreferences("biobuzz")`.
+
+Tuned values live in `StaticData` static fields (drive scale, deadzone, launcher PID and target
+speeds, feeder power, auto timings); path poses stay in `pedro/Constants.java` and
+`autos/Blue/FullAuto.java`. Full guide: [`docs/DASHBOARD.md`](docs/DASHBOARD.md).
 
 ## Libraries
 

@@ -3,14 +3,68 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
   <title>BioBuzz Dashboard</title>
   <link rel="stylesheet" href="/dashboard/styles/app.css" />
 </head>
 <body>
-  <main class="boot">
-    <h1>BioBuzz Dashboard</h1>
-    <p id="status">connecting…</p>
-  </main>
+  <div id="app" class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">BB</div>
+        <div>
+          <div class="brand-name">BioBuzz</div>
+          <div class="brand-sub">Robotic Conspiracy #28139</div>
+        </div>
+      </div>
+      <nav id="nav" class="nav"></nav>
+      <div class="sidebar-foot">
+        <div id="connPill" class="pill pill-muted">connecting</div>
+        <button id="paletteBtn" class="btn btn-ghost btn-block" title="Command palette">
+          <span>Commands</span><kbd>Ctrl K</kbd>
+        </button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div id="pageTitle" class="page-title">Overview</div>
+          <span id="opmodePill" class="pill pill-muted">no opmode</span>
+          <span id="recordPill" class="pill pill-muted hidden">recording</span>
+        </div>
+        <div class="topbar-right">
+          <span id="latency" class="mono muted"></span>
+          <button id="lockBtn" class="btn">
+            <span id="lockIcon" class="dot dot-muted"></span><span id="lockLabel">Locked</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="view" class="view"></main>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <div id="modalRoot" class="modal-backdrop hidden">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <div id="modalTitle" class="modal-title"></div>
+        <button id="modalClose" class="btn btn-ghost btn-icon" aria-label="Close">×</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+      <div id="modalFoot" class="modal-foot"></div>
+    </div>
+  </div>
+
+  <div id="palette" class="palette-backdrop hidden">
+    <div class="palette" role="dialog" aria-modal="true">
+      <input id="paletteInput" class="palette-input" placeholder="Type a command…" autocomplete="off" spellcheck="false" />
+      <div id="paletteList" class="palette-list"></div>
+    </div>
+  </div>
+
   <script type="module" src="/dashboard/app/main.js"></script>
 </body>
 </html>

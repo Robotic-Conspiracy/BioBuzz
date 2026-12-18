@@ -3,6 +3,41 @@
 Plain-language history of every commit and behavior change in this repo. Newest first.
 Add an entry for every commit with what changed, why, and what was verified.
 
+## dashboard frontend, field view, recorder, profiles and docs
+
+- Added the complete dashboard web UI under `TeamCode/src/main/assets/web/` (`index.html`,
+  `styles/app.css`, `app/*.js`, vendored Three.js r169): Overview tiles/charts/alerts, Tuning
+  page with staged edits and risky confirms, Field page with 3D StarterBot + 2D map + start-pose
+  picker, Recorder/replay page, Gamepad SVG, Logs, Settings (hub + browser profiles, layout,
+  export/import), command palette, hotkeys and unlock modal.
+- Fixed hub API delete: NanoHTTPD cannot read `DELETE` bodies, so profile delete is now
+  `POST /dashboard/api/profiles/delete`; `Profiles.delete` validates slugs directly and keeps
+  6-decimal profile numbers.
+- Added `docs/DASHBOARD.md` and updated `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`.
+- Verified on hub: compile, 23 unit tests and assemble pass; installed and checked state/settings/
+  profiles/record/unlock/lock via curl, and all seven tabs in the browser with zero console errors.
+
+## 76b64ba - plan: detailed resume state and architecture
+
+- Expanded `plan.md` with field/path research, API reference, file map and resume notes so work
+  can continue from the plan alone.
+
+## 4f63c49 - dashboard telemetry, settings registry, recorder and profiles
+
+- Added `web/DashboardState`, `Settings`, `Api`, `Recorder`, `Profiles`; teleop and `FullAutoMain`
+  now publish telemetry/pose/events and call `Settings.drain()` and `Recorder.sample()` each loop.
+- Added `DashboardRegistryTest` (7 tests) covering tunable descriptor coverage, range checks,
+  queue/drain and recorder round-trip. Compile + tests pass.
+
+## fc15f43 - dashboard web server skeleton on port 8080
+
+- Added `@WebHandlerRegistrar` `Dashboard`, `WebAssets` and `Json` so the SDK web server serves
+  `/dashboard/` assets and `/dashboard/api/*`; smoke-tested on hub.
+
+## f403465 - add web dashboard plan
+
+- Added `plan.md` with the dashboard scope, field research and implementation plan.
+
 ## 3753073 - remove web dashboards and tuner UI
 
 - Removed the last graphical web interfaces: `com.bylazar:fullpanels` (Panels by Lazar, HTTP 8001 +

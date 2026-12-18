@@ -93,18 +93,18 @@ final class Api {
         });
         Dashboard.registerApi(manager, "/record", session -> Recorder.toJson());
         Dashboard.registerApi(manager, "/profiles", session -> {
-            String method = session.getMethod().name();
-            if ("POST".equalsIgnoreCase(method)) {
+            if ("POST".equalsIgnoreCase(session.getMethod().name())) {
                 Map<String, Object> body = body(session);
                 if (!authorized(body)) return error("dashboard is locked");
                 return Profiles.save(body);
             }
-            if ("DELETE".equalsIgnoreCase(method)) {
-                Map<String, Object> body = body(session);
-                if (!authorized(body)) return error("dashboard is locked");
-                return Profiles.delete(body);
-            }
             return Profiles.list();
+        });
+        // DELETE bodies are not readable through NanoHTTPD, so delete is a POST
+        Dashboard.registerApi(manager, "/profiles/delete", session -> {
+            Map<String, Object> body = body(session);
+            if (!authorized(body)) return error("dashboard is locked");
+            return Profiles.delete(body);
         });
     }
 

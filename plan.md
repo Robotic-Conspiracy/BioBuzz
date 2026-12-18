@@ -302,9 +302,11 @@ Note: `DELETE` carries a JSON body; NanoHTTPD supports reading body for DELETE v
 - [x] Rebuild + install after `Api.java`/`Profiles.java` fixes; `/profiles/delete` and precision
       verified on hub; hub profile files cleaned (list empty).
 - [x] `docs/DASHBOARD.md` written.
-- [ ] Docs remaining: AGENTS.md (§ dashboard, build note), README, docs/ARCHITECTURE.md, skills,
-      `logs.md` entries for every dashboard commit.
-- [ ] Full build/tests, final commit + push, robot run with live telemetry if available.
+- [x] Docs: `docs/DASHBOARD.md`; AGENTS.md (web section, repo map, tests, traps, resources);
+      README; docs/ARCHITECTURE.md; skills (dashboard note, 23 tests); `logs.md` entries.
+- [ ] Final build/tests after docs, commit + push everything.
+- [ ] Robot run with live telemetry/gamepad/pose if robot is available; refine field element
+      coordinates from manual/CAD when images are reachable.
 - [ ] Review with user, merge to master (no force push).
 
 ## Exact verification commands
@@ -339,6 +341,14 @@ curl.exe -X POST http://127.0.0.1:8080/dashboard/api/unlock -H "Content-Type: ap
 - Web assets are APK assets (rebuild + reinstall for UI changes).
 
 ## Update log (append every ~5 min)
+
+### 2026-12-17 — checkpoint: docs done, ready to commit
+- Updated `AGENTS.md` (web section, repo map, 23 tests, dashboard traps, resources), `README.md`
+  (web dashboard + tuning section, repo map), `docs/ARCHITECTURE.md` (dashboard threading,
+  web dashboard section), skills (`ftc-robot-code` dashboard note, `ftc-build-deploy` 23 tests).
+- Added `logs.md` entries for all dashboard commits (`f403465`, `fc15f43`, `4f63c49`, `76b64ba`)
+  plus current frontend/fix/docs commit.
+- Next: verify build+tests, commit all, push; robot run if available; user review; merge to master.
 
 ### 2026-12-17 — checkpoint: fixes rebuilt + verified; docs started
 - Rebuilt (`testDebugUnitTest` + `assembleDebug` pass), installed on hub, waited 22 s, ping 200,

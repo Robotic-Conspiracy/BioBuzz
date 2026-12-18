@@ -80,8 +80,17 @@ final class Profiles {
 
     static String delete(Map<String, Object> body) {
         Object id = body.get("id");
-        if (!(id instanceof String)) return "{\"ok\":false,\"error\":\"id required\"}";
-        File file = new File(dir(), idOf((String) id) + ".json");
+        if (!(id instanceof String) || ((String) id).isEmpty()) {
+            return "{\"ok\":false,\"error\":\"id required\"}";
+        }
+        // ids come back from list() as file slugs already; reject anything path-like
+        String name = (String) id;
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            boolean safe = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_';
+            if (!safe) return "{\"ok\":false,\"error\":\"bad id\"}";
+        }
+        File file = new File(dir(), name + ".json");
         boolean removed = file.isFile() && file.delete();
         return "{\"ok\":" + removed + "}";
     }
@@ -124,7 +133,12 @@ final class Profiles {
         if (value == null) return "null";
         if (value instanceof String) return Json.escape((String) value);
         if (value instanceof Boolean) return value.toString();
-        if (value instanceof Number) return Json.finite(((Number) value).doubleValue());
+        if (value instanceof Number) {
+            double n = ((Number) value).doubleValue();
+            if (!Double.isFinite(n)) return "0";
+            if (n == Math.rint(n) && Math.abs(n) < 1e15) return Long.toString((long) n);
+            return Double.toString(Math.round(n * 1e6) / 1e6);
+        }
         if (value instanceof Map) {
             StringBuilder sb = new StringBuilder("{");
             boolean first = true;
