@@ -52,22 +52,22 @@ telemetry.addData("batteryV", voltageSensor.getVoltage());
 telemetry.update();                           // once per loop
 ```
 
-Keep existing keys (`launcherVel`, `launcherTarget`, `batteryV`, ...) — graphs and mentors use them.
-Panels telemetry: `PanelsTelemetry.INSTANCE.getTelemetry()`, then `panelsTelemetry.update(telemetry)`.
-FTC Dashboard is removed; do not add it back.
+Keep existing keys (`launcherVel`, `launcherTarget`, `batteryV`, ...) — graphs use them.
+No web dashboards. Telemetry is `telemetry.addData(...)` + `telemetry.update()` on Driver Station.
+
+FTC Dashboard, Slothboard dashboard, Panels and the Pedro tuner web UI are removed; do not add
+them back.
 
 ## Tunables
 
-All tunables live in `StaticData` with the `@Configurable` annotation:
+All tunables live in `StaticData` as plain static fields:
 
 - `DEF_*` constant + `public static` field.
 - `inRangeOrDefault` / `restoreDouble` / `restoreInt` range guards at restore and use sites.
 - `restoreTuning(prefs)` in `@OnCreate onRobotCreate()` and at OpMode init brings values back.
-- `saveTuning(prefs)` is called when teleop sees a live Panels edit (via `tuningSnapshot()`) and
-  on `stop()`. If you add a tunable, also add it to `restoreTuning`, `saveTuning` and
+- `saveTuning(prefs)` is called when teleop sees a changed snapshot (`tuningSnapshot()`) and on
+  `stop()`. If you add a tunable, also add it to `restoreTuning`, `saveTuning` and
   `tuningSnapshot`.
-- Panels edits fields on `StaticData` live; teleop and auto call
-  `PanelsConfigurables.INSTANCE.refreshClass(StaticData.class)` on init.
 
 ## Gamepad map (teleop)
 

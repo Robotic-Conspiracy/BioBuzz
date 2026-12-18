@@ -97,9 +97,7 @@ TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
 │   ├── LeaveAuto.java                     simple leave auto
 │   └── Blue/FullAuto.java                 blue auto poses and paths
 └── pedro/
-    ├── Constants.java                     Pedro Pathing configs and Follower factory
-    ├── Tuning.java                        autotuner procedures
-    └── procedures/                        Mecanum, Pinpoint, Foresight and other tuners
+    └── Constants.java                     Pedro Pathing configs and Follower factory
 TeamCode/src/test/java/...                 JUnit tests (drive math, tuning guards, auto paths, feeder)
 FtcRobotController/                        FTC SDK (do not edit)
 docs/                                      architecture notes
@@ -111,19 +109,16 @@ Don't edit `FtcRobotController/` — that is the vendored FTC SDK.
 
 ## Tuning
 
-Connect a laptop to the robot Wi-Fi and open the Pedro tuner at
-`http://192.168.43.1:10158`. Tuned values go back into `pedro/Constants.java` or
-`StaticData.java`.
+No web dashboards are installed. Tuned values go into `pedro/Constants.java` or `StaticData.java`.
 
-Driver tuning lives in `@Configurable` `StaticData` fields: drive scale, deadzone, launcher
-PID and target speeds, windmill power and auto timings. Panels Configurables can edit them live.
-Values are saved to `SharedPreferences("biobuzz")` when changed and restored on startup.
+Driver tuning lives in `StaticData` static fields: drive scale, deadzone, launcher PID and target
+speeds, windmill power and auto timings. Values are saved to `SharedPreferences("biobuzz")` when
+changed and restored on startup.
 
 ## Libraries
 
 - [FTC SDK](https://github.com/FIRST-Tech-Challenge/FtcRobotController) 12.0.0
-- [Pedro Pathing](https://pedropathing.com/docs/) 3.0.2 (autonomous paths, Pinpoint, tuning)
-- [Panels by Lazar](https://panels.bylazar.com/docs/) 1.0.20 (telemetry)
+- [Pedro Pathing](https://pedropathing.com/docs/) 3.0.2 (autonomous paths, Pinpoint)
 - [Sloth](https://github.com/frozenmilk/sloth) 0.3.2 (hot reload, loaded)
 
 ## Agent and contributor setup

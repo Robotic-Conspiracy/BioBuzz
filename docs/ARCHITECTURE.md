@@ -53,8 +53,8 @@ flowchart TD
     FL --> TEL
 ```
 
-Drive modes are saved to `SharedPreferences("biobuzz")`. Tunables in `StaticData` are
-`@Configurable`; teleop restores them at startup and saves live Panels edits as they change.
+Drive modes are saved to `SharedPreferences("biobuzz")`. Tunables in `StaticData` are restored
+from prefs at startup and saved on change. There is no live web dashboard.
 
 ## Autonomous state machine
 

@@ -2,16 +2,14 @@ package org.firstinspires.ftc.teamcode;
 
 import android.content.SharedPreferences;
 
-import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
 /**
  * Hardware names and tuning values shared by teleop and auto.
- * Tunables are non-final static fields so Panels can edit them live.
+ * Tunables are non-final static fields so they can be edited from the Driver Station or saved prefs.
  */
-@Configurable
 public class StaticData {
     // code defaults for the saved tuning
     private static final double DEF_P = 600;

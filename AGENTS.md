@@ -27,11 +27,11 @@ Libraries (`build.dependencies.gradle`, `TeamCode/build.gradle`):
 | Library | Version | Use |
 |---|---|---|
 | FTC SDK | 12.0.0 | base |
-| Pedro Pathing `revhub` / `tuning` | 3.0.2 / 1.0.3 | autonomous paths, Pinpoint, autotuner |
-| Panels by Lazar `fullpanels` | 1.0.20 | telemetry + `@Configurable` tuning |
-| Sloth (`dev.frozenmilk.sinister`) | 0.3.2 + `dev.frozenmilk:Load` 0.3.2 | loaded, no robot code uses it yet |
+| Pedro Pathing `revhub` | 3.0.2 | autonomous paths, Pinpoint |
+| Sloth (`dev.frozenmilk.sinister`) | 0.3.2 + `dev.frozenmilk:Load` 0.3.2 | hot reload loader |
 
-FTC Dashboard and Road Runner were removed. Do not re-add them.
+FTC Dashboard, Slothboard dashboard, Road Runner, Panels by Lazar and the Pedro `tuning` web
+autotuner are removed. Do not re-add them or any web dashboard/server.
 
 Build: Gradle 9.1.0, AGP 8.13.2, `compileSdk 34`, `minSdk 24`, `targetSdk 28`, Java 8 source on JDK 21.
 
@@ -43,8 +43,7 @@ Build: Gradle 9.1.0, AGP 8.13.2, `compileSdk 34`, `minSdk 24`, `targetSdk 28`, J
    before changing them. Source of truth: `StaticData.java` (hardware names/directions; `pedro/Constants.java`
    reads them), Pinpoint offsets in `pedro/Constants.java`.
 4. Tunables are `public static` fields in `StaticData` with a `DEF_*` default, a range guard, and a
-   prefs restore/save path — not magic numbers inside `loop()`. They are `@Configurable` so Panels
-   can edit them live.
+   prefs restore/save path — not magic numbers inside `loop()`. There is no live web dashboard.
 5. Never raise launcher speed, drive scale or windmill power defaults without the drive team's OK.
    Test on blocks first.
 6. Compile and unit tests must pass before commit. Extend the tests when you change covered behavior.
@@ -93,7 +92,7 @@ because the SDK references other modules' `R` classes.
 
 ```
 TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
-├── StaticData.java          hardware names/directions, tunables (@Configurable), prefs, shared pose
+├── StaticData.java          hardware names/directions, tunables, prefs, shared pose
 ├── BioBuzzStarterbotTeleopMecanum.java   main teleop: drive, intake, launcher, windmill, drive modes
 ├── idk.java                 scratch OpMode for the flower intake servo
 ├── autos/
@@ -101,12 +100,10 @@ TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
 │   ├── LeaveAuto.java       drive backward 0.5 s, no sensors
 │   └── Blue/FullAuto.java   blue-side poses and paths
 └── pedro/
-    ├── Constants.java       drivetrain, Pinpoint and Foresight configs, Follower factory
-    ├── Tuning.java          @Tuner procedures, UI at http://192.168.43.1:10158
-    └── procedures/          autotuners (Mecanum, Pinpoint, Foresight, OTOS, wheel, tests)
+    └── Constants.java       drivetrain, Pinpoint and Foresight configs, Follower factory
 TeamCode/src/test/java/...   unit tests
 FtcRobotController/          vendored SDK
-build.dependencies.gradle    SDK, Pedro, Panels versions
+build.dependencies.gradle    SDK, Pedro versions
 TeamCode/build.gradle        TeamCode deps (Sloth, test libs), namespace
 logs.md                      plain-language log of every commit/change
 ```
@@ -121,10 +118,9 @@ How it fits together:
   bumper, else 0. A extends the flower intake.
 - Drive modes 0/1/2 (normal, always inverted, inverted while intaking) via D-pad up/down and Y,
   saved in `SharedPreferences("biobuzz")`.
-- Tunables live in `StaticData` with `@Configurable`. Teleop restores them from prefs in `init()`,
-  registers `StaticData` with Panels, and saves whenever a live edit changes the snapshot (also on
-  `stop()`). `@OnCreate onRobotCreate()` restores them when the Robot Controller app starts. Auto
-  restores them in `FullAutoMain.init()`.
+- Tunables live in `StaticData`. Teleop restores them from prefs in `init()` and saves when they
+  change (also on `stop()`). `@OnCreate onRobotCreate()` restores them when the Robot Controller
+  app starts. Auto restores them in `FullAutoMain.init()`.
 - Auto: `FullAutoMain.init()` builds the `Follower`, sets the start pose, and `loop()` runs the
   path/action state machine after `AUTO_START_DELAY_S` (10 s) from START. Each path is followed
   once on transition. Alliance subclasses only define poses and paths.
@@ -160,8 +156,8 @@ directly.
 - Sparse comments. Explain the non-obvious why only. No banners, no restating code, no dead code.
 - No AI attribution in code, commits or PRs.
 - New OpModes: `@TeleOp(name=…, group=…)` or `@Autonomous(name=…, group=…)`, `@Disabled` while WIP.
-- Telemetry: drivers read the Driver Station, mentors read Panels. Keep the numeric keys
-  (`launcherVel`, `launcherTarget`, `batteryV`) so graphs keep working.
+- Telemetry: drivers read the Driver Station. Keep the numeric keys (`launcherVel`,
+  `launcherTarget`, `batteryV`) for graphs.
 - Do not set the same motor or servo power twice in one loop.
 - Avoid `Thread.sleep` in `init()`/`loop()`; use `ElapsedTime` or timestamps.
 
@@ -179,8 +175,8 @@ directly.
   `AUTO_SHOOT_TIME_S` (5 s) it stops launcher and windmill, extends the flower intake, and returns
   to `Idle`. Intake state runs `AUTO_INTAKE_TIME_S` (3 s) at power 1, then `toFlowerUpdate()` Idle
   zeroes intake and folds the servo.
-- `FullAutoMain` never calls `telemetry.update()` in `loop()`. `panelsTelemetry.update(telemetry)` is
-  only called while shooting (`updateShoot()`). Add display lines there if you need auto telemetry.
+- `FullAutoMain` only calls `telemetry.update()` while shooting (`updateShoot()`). Add display
+  lines there if you need auto telemetry.
 - Launcher PID lives in `StaticData` (`P=600, I=1.3, D=1.5, F=0`) and is live-tunable. Both teleop
   and auto use it.
 - `Blue/FullAuto.java` has several path overrides that all return the same path. That is work in
@@ -196,8 +192,7 @@ directly.
 - FTC SDK: <https://github.com/FIRST-Tech-Challenge/FtcRobotController>
 - goBILDA StarterBot guide: <https://www.gobilda.com/ftc-starterbot-with-mecanum-wheels-resource-guide-2026-2027/>
 - goBILDA Pinpoint: <https://docs.gobilda.com/pinpoint-odometry-computer/>
-- Pedro Pathing: <https://pedropathing.com/docs/> (tuner at `http://192.168.43.1:10158`)
-- Panels: <https://panels.bylazar.com/docs/>
+- Pedro Pathing: <https://pedropathing.com/docs/>
 - Sloth: <https://github.com/frozenmilk/sloth>
 
 ## 9. Definition of done

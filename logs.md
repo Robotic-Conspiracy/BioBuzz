@@ -3,6 +3,16 @@
 Plain-language history of every commit and behavior change in this repo. Newest first.
 Add an entry for every commit with what changed, why, and what was verified.
 
+## remove web dashboards and tuner UI
+
+- Removed the last graphical web interfaces: `com.bylazar:fullpanels` (Panels by Lazar, HTTP 8001 +
+  WebSocket 8002) and `com.pedropathing:tuning` (Pedro autotuner UI on 10158), plus the old unused
+  `/dash` web assets that Slothboard shipped. Deleted `pedro/Tuning.java` and `pedro/procedures/`.
+- `StaticData` is no longer `@Configurable`; teleop and auto use normal Driver Station telemetry
+  (`telemetry.addData`/`update`). Auto still updates telemetry while shooting.
+- Removed the bylazar Maven repo. Robot now exposes no web dashboard; compile + 16 tests pass.
+  Not tested on the robot yet.
+
 ## 0d11931 - build performance: configuration cache
 
 - `gradle.properties` now enables Gradle's configuration cache (`org.gradle.configuration-cache=true`)

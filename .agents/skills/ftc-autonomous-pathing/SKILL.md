@@ -5,7 +5,7 @@ description: Build, fix, or tune autonomous OpModes in this repo using Pedro Pat
 
 # Autonomous and Pedro Pathing
 
-Pedro Pathing `revhub` 3.0.2 + `tuning` 1.0.3. Docs: <https://pedropathing.com/docs/>.
+Pedro Pathing `revhub` 3.0.2. Docs: <https://pedropathing.com/docs/>. No web autotuner.
 
 ## Current state
 
@@ -42,18 +42,10 @@ Path c = Paths.curve(start, ctrl1, end).linear(start, end);
 - Do not paste Pedro snippets from another major version; check `:TeamCode:dependencies` if an import
   fails.
 
-## Tuning (robot + browser)
+## Tuning
 
-1. Build and deploy (skill `ftc-build-deploy`).
-2. Connect laptop to robot Wi-Fi, open `http://192.168.43.1:10158`.
-3. Run procedures from `pedro/Tuning.java` / `Constants.tests()`:
-   - Mecanum — drivetrain constants
-   - Pinpoint — pod directions and offsets
-   - Foresight — velocity/deceleration controllers
-   - Tests — verify odometry axes
-4. Copy tuned values back into `Constants.java`, rebuild, verify.
-
-Autotuning moves the robot. Field clear, human on the controller.
+The Pedro autotuner web UI (`tuning` dependency, port 10158) was removed. Tune constants in
+`pedro/Constants.java` directly and rebuild; verify on the field before a match.
 
 ## Checklist
 

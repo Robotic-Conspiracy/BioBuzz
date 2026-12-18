@@ -3,10 +3,6 @@ package org.firstinspires.ftc.teamcode.autos;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import com.bylazar.configurables.PanelsConfigurables;
-import com.bylazar.configurables.annotations.Configurable;
-import com.bylazar.telemetry.PanelsTelemetry;
-import com.bylazar.telemetry.TelemetryManager;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
@@ -21,7 +17,6 @@ import org.firstinspires.ftc.teamcode.Hardware;
 import org.firstinspires.ftc.teamcode.StaticData;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-@Configurable
 public abstract class FullAutoMain extends OpMode {
 
     private DcMotorEx launcher;
@@ -29,7 +24,6 @@ public abstract class FullAutoMain extends OpMode {
     private CRServo windmillServo;
     private Servo flowerIntake;
 
-    private TelemetryManager panelsTelemetry;
     public Follower follower;
 
     private ActionStates state = ActionStates.Moving;
@@ -76,9 +70,7 @@ public abstract class FullAutoMain extends OpMode {
     public void init() {
         SharedPreferences prefs = hardwareMap.appContext.getSharedPreferences("biobuzz", Context.MODE_PRIVATE);
         StaticData.restoreTuning(prefs);
-        PanelsConfigurables.INSTANCE.refreshClass(StaticData.class);
 
-        panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
         init_launcher();
         init_intake();
         follower = Constants.create(hardwareMap);
@@ -198,9 +190,8 @@ public abstract class FullAutoMain extends OpMode {
         setWindmill(feedPower);
 
         double time = (System.currentTimeMillis() / 1000.0) - shootStartTime;
-        panelsTelemetry.addData("shoot time > 3", time >= 3.0);
-        panelsTelemetry.addData("shoot time", time);
-        panelsTelemetry.update(telemetry);
+        telemetry.addData("shoot time", time);
+        telemetry.update();
         if (time >= StaticData.AUTO_SHOOT_TIME_S) {
             setLauncherVelocity(0);
             setWindmill(0);

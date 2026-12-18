@@ -79,7 +79,7 @@ $env:ANDROID_HOME = "C:\Users\2038162\AppData\Local\Android\Sdk"
 |---|---|
 | `JAVA_HOME is not set and no 'java' command could be found` | Set `JAVA_HOME` to Android Studio's `jbr`, or use the `gradle` tool. |
 | `SDK location not found` | `local.properties` missing/incorrect (`sdk.dir=...`). It is git-ignored and machine-specific; recreate it, never commit it. |
-| `Could not resolve com.pedropathing:*` / `com.bylazar:*` | Needed Maven repos are in `build.dependencies.gradle` and `TeamCode/build.gradle` (`maven.pedropathing.com`, `mymaven.bylazar.com`, `repo.dairy.foundation`, `maven.brott.dev`). Check network/VPN, then `--refresh-dependencies`. |
+| `Could not resolve com.pedropathing:*` | Needed Maven repos are in `build.dependencies.gradle` and `TeamCode/build.gradle` (`maven.pedropathing.com`, `repo.dairy.foundation`, `maven.brott.dev`). Check network/VPN, then `--refresh-dependencies`. |
 | `generateDebugBuildConfig FAILED` during a parallel build | Another Gradle build is running in this folder. Wait for it, then rerun. |
 | Sloth `@TeleOp` not picked up | Sloth 0.3.2 loaded via `dev.frozenmilk.sinister.sloth.load`; classes need Sloth annotations, not plain FTC ones. |
 | Gradle daemon weirdness / stale outputs | `.\gradlew.bat --stop`, then rebuild; last resort `.\gradlew.bat clean` (slow: recompiles everything). |

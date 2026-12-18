@@ -59,7 +59,6 @@ import static com.qualcomm.robotcore.hardware.DcMotor.ZeroPowerBehavior.BRAKE;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import com.bylazar.configurables.PanelsConfigurables;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
@@ -109,10 +108,9 @@ public class BioBuzzStarterbotTeleopMecanum extends OpMode {
         }
         driveMode = (savedMode == 1 || savedMode == 2) ? savedMode : 0;
 
-        // restore saved tuning and let Panels edit StaticData live
+        // restore saved tuning from the last run
         StaticData.restoreTuning(prefs);
         savedTuning = StaticData.tuningSnapshot();
-        PanelsConfigurables.INSTANCE.refreshClass(StaticData.class);
 
         // missing devices come back null, so a test bot without them still runs
         leftFrontDrive = Hardware.optional(hardwareMap, DcMotor.class, StaticData.LEFT_FRONT_NAME);
@@ -209,7 +207,7 @@ public class BioBuzzStarterbotTeleopMecanum extends OpMode {
             }
         }
 
-        // save any live tuning edit made in Panels
+        // save any tuning value that changed
         String tuning = StaticData.tuningSnapshot();
         if (!tuning.equals(savedTuning)) {
             StaticData.saveTuning(prefs);
