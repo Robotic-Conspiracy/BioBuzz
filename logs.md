@@ -3,7 +3,7 @@
 Plain-language history of every commit and behavior change in this repo. Newest first.
 Add an entry for every commit with what changed, why, and what was verified.
 
-## B button hive shot
+## d8ee8e7 - B button hive shot
 
 - Teleop B toggles a new `HiveShooter`: from the live Pinpoint pose it picks the closest shooting
   spot for the selected team's hive, follows a Pedro Pathing line to it, then runs the launcher at
