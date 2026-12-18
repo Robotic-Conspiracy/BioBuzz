@@ -3,7 +3,7 @@
 Plain-language history of every commit and behavior change in this repo. Newest first.
 Add an entry for every commit with what changed, why, and what was verified.
 
-## remove web dashboards and tuner UI
+## 3753073 - remove web dashboards and tuner UI
 
 - Removed the last graphical web interfaces: `com.bylazar:fullpanels` (Panels by Lazar, HTTP 8001 +
   WebSocket 8002) and `com.pedropathing:tuning` (Pedro autotuner UI on 10158), plus the old unused
