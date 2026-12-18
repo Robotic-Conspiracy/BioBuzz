@@ -1,331 +1,359 @@
-# Web Dashboard — build plan (branch `web-dashboard`)
+# Web Dashboard — Working Plan (branch `web-dashboard`)
 
-Living document for this feature. **Read this first when resuming.** Update the checkboxes and the
-"State / next step" section as work lands, and commit `plan.md` with each milestone.
+> **Resume protocol for any AI:** read this whole file first. It is the single source of truth
+> for what exists, what is verified, what is next, and every non-obvious fact learned so far.
+> Update this file **every ~5 minutes** (and at every checkpoint) with what changed, what was
+> verified, exact commands, and the next concrete step. Commit + push `plan.md` each update so
+> work survives a usage-limit cut. Keep entries concrete: file paths, symbols, test names,
+> command outputs, gotchas.
 
-- Branch: `web-dashboard` (do **not** merge to `master` until the whole feature is done, tested on
-  the robot, and reviewed by the user).
-- Repo: `C:\Users\2038162\Desktop\robot\BioBuzz` (FTC BIOBUZZ 2026-2027, team Robotic Conspiracy).
-- Target robot: goBILDA **FTC StarterBot with Mecanum Wheels (2026-2027)**, part `3200-2627-0004`.
-- Connected hub (bench): `adb` serial `9e805a5cd64381c7` (Control Hub v1.0).
-- `adb` path: `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe`.
-- Java is not on `PATH`. Use the `gradle` tool from Code Mode, or
-  `$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"` + `.\gradlew.bat …`.
-- One Gradle invocation at a time. Configuration cache + build cache are enabled.
+## Session facts
 
-## State / next step
-
-| Item | State |
+| Fact | Value |
 |---|---|
-| Branch created | done (`web-dashboard` off `master` @ `0b4c8d6`) |
-| Research: SDK web server hook | done (details below) |
-| Research: G304 starting rules | done (details below) |
-| Research: field geometry + assets | partly (manual HTML + field CAD downloaded to temp; need element coordinates) |
-| Milestone 0 spike (8080 on hub) | **done** — SDK server on 8080 found `teamcode.web.Dashboard.register` (logged `dashboard registered at /dashboard/ (5 files)`), ping/index/assets all 200 over `adb forward` |
-| Java telemetry core | done: `DashboardState` (pose, trail, telemetry, gamepad, auto status, events), `Recorder` (loop-sampled ring buffer), `Profiles` (hub files), wired into teleop + `FullAutoMain` |
-| Settings registry | done: `web/Settings.java` reflection defaults, 16 descriptors, validated queue + `drain()` on OpMode thread, prefs save; `DashboardRegistryTest` (7 tests) passes |
-| Frontend shell | placeholder only (index + ping); real UI next |
-| Field 3D | not started |
-| Tuning UI | not started |
-| Recorder/replay | not started |
-| Extras (alerts, gamepad, timeline, palette, layouts) | not started |
-| Docs + tests + robot verification | not started |
+| Repo root | `C:\Users\2038162\Desktop\robot\BioBuzz` |
+| Branch | `web-dashboard` (pushed, tracks `origin/web-dashboard`; PR link printed by GitHub) |
+| Base | `master` @ `0b4c8d6`; branch started after `3753073` removed old dashboards |
+| Do NOT merge | until the dashboard is complete, on the hub, and reviewed by user |
+| Hub | `adb` serial `9e805a5cd64381c7`, Control Hub v1.0 (`rk3328_box`) |
+| adb | `$env:LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe` |
+| JDK | `C:\Program Files\Android\Android Studio\jbr` (not on PATH) |
+| Build | Gradle task tool `tools.gradle({task:...})` or `.\gradlew.bat ...` with `JAVA_HOME`; one Gradle run at a time |
+| APK | `TeamCode/build/outputs/apk/debug/TeamCode-debug.apk` |
+| App id | `com.qualcomm.ftcrobotcontroller` |
+| Robot WiFi | hub AP `192.168.43.1` (DNS on 192.168.43.1:53 confirms AP); web server on `:8080` |
+| Bench web test | `adb forward tcp:8080 tcp:8080` then `http://127.0.0.1:8080/dashboard/...` |
+| Web server | SDK `CoreRobotWebServer` (NanoHTTPD) already runs on `:8080`; `:8081` is SDK programming mode |
+| Git identity | Luke Evanson / `156948079+GoatTech-42@users.noreply.github.com` |
+| Style | Caveman voice in chat; code/comments normal; no AI attribution |
 
-## Goal
+## Current state (top of tree)
 
-A complete, self-hosted web dashboard on the robot at **port 8080**, Linear-style UI, that:
+### Verified working on hub (latest deployed build = checkpoint `dashboard telemetry...`)
 
-- shows every telemetry value with visual widgets (tiles, gauges, sparklines, charts, tables),
-- makes **every robot setting** editable (all `StaticData` tunables), with unlock + confirm + reset,
-- saves and loads named layout profiles (browser **and** on the hub),
-- renders a **live 3D BIOBUZZ field** with the goBILDA StarterBot (mecanum) model, live pose,
-  heading, path trail, and legal starting-position presets,
-- records a match and replays it with a scrubber, plus CSV/JSON export,
-- shows robot health alerts, a gamepad visualizer, the auto state timeline and waypoints,
-- has a Cmd/Ctrl-K command palette and keyboard shortcuts,
-- works with no internet at runtime (all assets vendored into the APK).
+- `@WebHandlerRegistrar` is discovered by the SDK **and** Sloth. Log line on hub:
+  `I/BioBuzzDashboard: dashboard registered at /dashboard/ (5 files)` at app start.
+  The method signature must be
+  `public static void register(android.content.Context, com.qualcomm.robotcore.util.WebHandlerManager)`
+  (SDK annotation `org.firstinspires.ftc.ftccommon.external.WebHandlerRegistrar`; see the
+  `AnnotatedHooksClassFilter` + `WebHandlerRegistrar.java` Javadoc in the FtcCommon sources jar).
+- `GET /dashboard/api/ping` → 200 `{"ok":true,"robot":"BioBuzz","time":...}`
+- `GET /dashboard/` and `/dashboard` → 200 `index.html`; assets `/dashboard/app/*.js`,
+  `/dashboard/styles/*.css` → 200 with correct MIME (`text/javascript`, `text/css`).
+- `netstat -ltn` on hub shows only `:53` DNS, `:8080`, `:8081`, adb `:5555` (+ fe80 DNS). No
+  other ports opened by our code.
+- Re-verify after the API wiring build is installed (not yet reinstalled since `Api` added):
+  `/dashboard/api/state`, `/dashboard/api/settings`, `/dashboard/api/unlock`, `/record`, `/profiles`.
 
-## Decisions taken (user answers)
+### Repo files added on this branch
 
-| Question | Answer |
+| File | What it does |
 |---|---|
-| Control | Telemetry + live tuning. **No** OpMode start/stop from the browser. |
-| Profiles | Saved in the browser **and** on the hub (shared JSON). |
-| Field | Full 3D field + 3D robot, with a 2D top-down toggle. |
-| Extras | Recorder + replay, alerts/health, gamepad visualizer, command palette, auto timeline, fixed tabs. |
-| Safety | Dashboard starts locked; unlock to edit; confirm risky values; reset-to-default. |
+| `plan.md` | this file |
+| `TeamCode/.../web/Dashboard.java` | `@WebHandlerRegistrar` entry; reads `index.html`, registers `/dashboard`, `/dashboard/`, `/dashboard/api/ping`, calls `Api.init(app)` + `Api.register(manager)`, then registers every `assets/web/**` file at `/dashboard/<relpath>` with `Cache-Control: no-store`; helpers `registerApi(manager, path, ApiHandler)` returns 200 `application/json`, catches `RuntimeException` → 500 `{"error":...}` |
+| `TeamCode/.../web/WebAssets.java` | recursively lists `assets/web`, reads asset bytes, MIME map (html/js/css/json/svg/png/jpg/webp/ico/woff2/woff/ttf); `WebAssets.list()` sorted |
+| `TeamCode/.../web/Json.java` | tiny JSON writer (`Json.object()`, `put(String/String|double|int|long|boolean)`, `putRaw(key, rawJson)`, `putNull`, `escape`, `finite`) + recursive parser (`parse`, `parseObject`) returning Map/List/String/Double/Boolean/null. `finite()` strips NaN/Inf to 0 and rounds to 3 decimals; whole numbers printed as integers |
+| `TeamCode/.../web/DashboardState.java` | singleton `DashboardState.INSTANCE`; volatile telemetry/session/auto/gamepad fields; pose + trail ring buffer `TRAIL_MAX=900` (x,y,headingDeg,t); auto events ring `EVENT_MAX=200`; methods `begin(name, kind)`, `end()`, `tick()`, `publishPose(x,y,headingDeg)`, `clearTrail()`, `event(text)`, `autoStatus(path,state,ready)`, `trailJson(out)`, `eventsJson(out)` |
+| `TeamCode/.../web/Settings.java` | 16 tunable descriptors (`DEFS`) with key/label/category/unit/min/max/step/risky/integer; defaults read reflectively from `StaticData.DEF_<KEY>`; `value(key)`, `queue(Map)` validates unknown/non-number/range (returns error or null; rounds integers), `drain()` applies pending on OpMode thread via reflection and saves `StaticData.saveTuning(prefs("biobuzz"))`, `toJson(includeDescriptors)`, `tunableFields()` (public static non-final double/int fields of StaticData — used by coverage test) |
+| `TeamCode/.../web/Api.java` | registers `/state`, `/settings` (GET list; POST `{token, values}` apply → returns `{ok, settings:[...]}`), `/settings/reset` (`{token, key?}` → reset one/all to default), `/unlock` (`{code:"biobuzz"}` → token), `/lock`, `/record/start`, `/record/stop`, `/record`, `/profiles` (GET list / POST `{token,name,data}` / DELETE `{token,id}`). `stateJson()` builds the full snapshot. `authorized(body)` compares body token with in-memory `writeToken`; empty token = locked. `body(session)` parses NanoHTTPD `parseBody` `postData` (with content-length fallback). `appContext()` used by Profiles |
+| `TeamCode/.../web/Recorder.java` | 18000-sample ring arrays (t,x,y,heading,launcherVel,launcherTarget,batteryV,lf,rf,lb,rb,intake,windmill); `start/stop/isRecording/count`; `sample()` cheap no-op unless recording; `toJson()` emits `keys` + `samples` as arrays |
+| `TeamCode/.../web/Profiles.java` | hub storage `files/dashboard/profiles/<slug>-<hash>.json`; `list()` returns `{"profiles":[{"id","data"}]}` sorted; `save(body)` requires name+data, re-serializes via tiny writer; `delete(body)` by id; `idOf(name)` slug `[a-z0-9_-]` max 48 + lowercase hashCode hex |
+| `TeamCode/src/main/assets/web/index.html` | placeholder page (title `BioBuzz Dashboard`, links `/dashboard/styles/app.css`, module `/dashboard/app/main.js`) |
+| `TeamCode/src/main/assets/web/styles/app.css` | placeholder dark tokens (`--bg #0b0c0e`, `--panel #141518`, `--line #24262b`, `--text #e8e9ec`, `--muted #8b8f98`, `--accent #6e8bff`) |
+| `TeamCode/src/main/assets/web/app/main.js` | placeholder: fetch `/dashboard/api/ping`, show online/offline |
+| `TeamCode/src/test/java/.../DashboardRegistryTest.java` | 7 tests: `everyTunableHasADescriptor`, `descriptorsStayInsideStaticDataRange`, `queueRejectsUnknownKeyAndOutOfRange`, `queueAppliesValidChangeAndRestores`, `settingsJsonHasEveryKeyAndCurrentValue`, `recorderRoundTripAndCsvShape`, `jsonEscapesAndParsesNested` |
 
-Additional user note: the field map must be driven by a **starting position** the user picks, since
-Pedro localizes relative to the start pose; provide every starting position the manual allows and
-validate the chosen pose.
+### Robot code edits on this branch
 
-## Research notes
+- `BioBuzzStarterbotTeleopMecanum.java`: imports `web.DashboardState`, `web.Recorder`,
+  `web.Settings`; `start()` calls `DashboardState.begin("Mec BioBuzz StarterBot Teleop","teleop")`
+  and fills `missingHardware` (names of null devices); `loop()` starts with `Settings.drain()`,
+  ends by writing all telemetry/gamepad fields into `DashboardState` + `Recorder.sample()`;
+  `stop()` calls `DashboardState.INSTANCE.end()`.
+- `FullAutoMain.java`: imports `web.*`; `init()` sets `state.missingHardware`, `autoStatus("", "init", ready)`;
+  `start()` begins state `"auto"`, sets `autoStartAtMs`, clears trail, publishes start pose
+  (heading via `Math.toDegrees`); `loop()` starts with `Settings.drain()`, ticks dash, if not ready
+  `autoStatus("", "disabled", false)` + return; else publishes `autoStatus(currentPath.name(), state.name(), true)`,
+  after delay publishes follower pose, launcher/feeder/intake/servo/pid fields, `Recorder.sample()`;
+  `stop()` ends state; `followOnce()` emits event `"follow <path>"`.
+- `idk.java`, `StaticData.java`, `pedro/Constants.java`: unchanged on this branch so far.
 
-### SDK web server (verified from the 12.0.0 jars)
+### Facts about the robot code that matter to the dashboard
 
-- `org.firstinspires.ftc.robotserver.internal.webserver.CoreRobotWebServer` (module `RobotServer`)
-  implements `com.qualcomm.robotcore.util.WebServer`, is a **NanoHTTPD**, and has
-  `private static final int DEFAULT_PORT = 8080`. The 1-arg constructor delegates to
-  `this(8080, networkType)`.
-- It is created in `FtcRobotControllerService.onCreate` and `start()`ed from the service when the
-  network connection starts (`WebServer.start()` → `NetworkConnection.enable()` → NanoHTTPD start).
-  `stop()` is called in `onDestroy`.
-- Team code hooks in with `org.firstinspires.ftc.ftccommon.external.WebHandlerRegistrar`
-  (`@Target(METHOD)`, `@Retention(RUNTIME)`): a **public static** method whose parameter is
-  `com.qualcomm.robotcore.util.WebHandlerManager`. Sloth ships a type-safe wrapper
-  (`dev.frozenmilk.sinister.sdk.apphooks.WebHandlerRegistrar`) that works the same way; the SDK
-  annotation is enough and adds no dependency.
-- `WebHandlerManager` API:
-  - `void register(String path, WebHandler handler)`
-  - `WebHandler getRegistered(String path)`
-  - `void registerObserver(String path, WebObserver observer)`
-  - `WebServer getWebServer()`
-- **Matching is an exact `Map.get(uri)`** in `RobotWebHandlerManager.serve` — there is **no prefix
-  or wildcard matching**. Unmatched URIs fall through to the SDK's own `serveAsset` handler.
-  Consequence: every dashboard URL must be registered explicitly. Plan: at bootstrap, recursively
-  list `assets/web/` with `AssetManager.list()` and register one handler per file, plus the JSON
-  endpoints. Keep the file list small and flat-ish, or register a single handler for a fixed set of
-  known paths.
-- `WebHandler` signature: `NanoHTTPD.Response getResponse(NanoHTTPD.IHTTPSession session) throws IOException, ResponseException`.
-  Build responses with `NanoHTTPD.newFixedLengthResponse(status, mime, bodyOrStream)`.
-- `RobotWebHandlerManager` has helpers: `OK_RESPONSE`, `INTERNAL_ERROR_RESPONSE`,
-  `internalErrorResponse(...)`, `clientBadRequestError(...)`.
-- `RobotWebHandlerManager.serve` first calls `SessionCookie.ensureInSession(session)` and runs every
-  registered `WebObserver` — no auth gate of its own, so our endpoints are reachable by anyone on
-  the robot network. Safety therefore lives in our own unlock token + validation, not in the SDK.
-- `CoreRobotWebServer` also exposes `getWebSocketManager()` (`WebSocketManager`:
-  `registerNamespaceHandler`, `registerNamespaceAsBroadcastOnly`, `broadcastToNamespace`,
-  `webSocketIsSubscribedToNamespace`). **SSE/HTTP polling is simpler and good enough**; only
-  consider websockets if polling proves too slow.
-- Fallback if the SDK server is not listening: `fi.iki.elonen.NanoHTTPD` classes ship inside the SDK
-  jars (visible from TeamCode), so we can start our own `NanoHTTPD` bound to 8080 from the registrar.
-  Prefer the SDK server (no port fights, already started by the app).
-- NanoHTTPD `Response` API available for streaming: `setChunkedTransfer(true)`, `setData(InputStream)`,
-  `setMimeType(String)`, `addHeader(k, v)`, `setGzipEncoding(boolean)`.
+- `StaticData` tunables (all public static, non-final; registry covers all 16):
+  `P,D,I,F` (double), `LAUNCHER_TARGET_VELOCITY`, `LAUNCHER_REVERSE_VELOCITY`,
+  `LAUNCHER_TARGET_TOLERANCE` (int), `WINDMILL_POWER` (double), `AUTO_SHOOT_VELOCITY`,
+  `AUTO_SHOOT_TOLERANCE` (int), `AUTO_WINDMILL_POWER`, `AUTO_SHOOT_TIME_S`, `AUTO_INTAKE_TIME_S`,
+  `AUTO_START_DELAY_S`, `DRIVE_POWER_SCALE`, `DRIVE_DEADZONE` (double).
+  Ranges in `Settings` mirror `StaticData.restoreTuning` guards (P 0..2000, I/D 0..100,
+  F -100..100, launcher target 1..6000, reverse -6000..6000, tolerance 0..500, windmill -1..1,
+  drive scale 0..1, deadzone 0..0.9, auto shoot speed 1..6000, auto tolerance 0..500,
+  auto windmill -1..1, auto times 0..30).
+  **If you add a `StaticData` tunable you must add a `Settings.Def` entry** (test enforces).
+- `StaticData.currentPose` is written by auto only. `pedro/Constants.java` builds the Follower
+  from `StaticData` names/directions; `Constants.create()` returns null when hardware missing.
+- `Blue/FullAuto.java` uses `PoseFactory.degrees()` and poses like start `(132.2564, 107.9911, 180°)`,
+  shoot `(83.5, 129, 90°)`, flower `(124.6754, 90.0854, 0°)`. `Pose.heading()` is **radians**
+  internally (factory converts), so dashboard publishes `Math.toDegrees(pose.heading())`.
+  **Frame:** Pedro/field inches, origin at a corner, blue wall at high X (~144), red at X~0.
+  Confirm with real Pinpoint telemetry when the hub has a battery/Pinpoint.
+- Teleop has no Pinpoint/Pose publish (poseValid stays false unless auto ran). Overview must
+  handle `pose.valid == false` ("no pose yet — run autonomous or check Pinpoint").
+- `FullAutoMain` waits `AUTO_START_DELAY_S` (10 s) after START before moving; auto states enum
+  `Intaking/Shooting/Moving/Idle`; path enum order `StartToShootPath, ShootToFlowerPath1,
+  FlowerToShootPath1, ShootToFlowerPath2, FlowerToShootPath2, ShootToPark, Done`.
+- Sloth is installed (hot reload). Stale `/sdcard/FIRST/**/*.mtpmgr.tmp` files crash OpMode start
+  (`ClassNotFoundException: <uuid>.mtpmgr.tmp`) — delete before reinstall if seen; run
+  `:TeamCode:removeSlothRemote` if Sloth stage misbehaves.
 
-### Field and starting positions (Competition Manual TU13, BIOBUZZ)
+## Decisions (user answers — do not re-ask)
 
-Source used: `https://ftc-resources.firstinspires.org/ftc/archive/2027/game/cm-html/BIOBUZZ%20Competition%20Manual%20-%20TU13.htm`
-(saved at `%TEMP%\biobuzz_cm.html`).
+| Topic | Decision |
+|---|---|
+| Control | Telemetry + live tuning. **No** OpMode start/stop or drive control from browser |
+| Layouts | Named profiles saved in browser **and** on hub (`/dashboard/api/profiles`) |
+| Field | Full 3D field + 3D StarterBot, with 2D top-down toggle |
+| Extras picked | Match recorder + replay (with starting-position selection), alerts/health, gamepad visualizer, command palette + hotkeys, auto timeline + waypoints, fixed tabs |
+| Safety | Start locked; unlock code `biobuzz` gets a token; confirm risky changes; reset-to-default per key and all |
+| Robot | goBILDA **FTC StarterBot with Mecanum Wheels 2026-2027**, part `3200-2627-0004` |
 
-- Field ≈ **144 in × 144 in** (365.75 cm) inside the perimeter walls, TILES floor, six FIELD
-  **columns A–F**: red owns A/B/C, blue owns D/E/F (Figure 9-4).
-- Scoring elements/zones to draw: **POLLEN**, **NECTAR**, **HIVE / CELLS** (hive tips),
-  **FLOWERS** (scoring volumes), **GARDEN**, **LOADING ZONE**, alliance walls (audience + rear).
-- **G304** (robot setup) — a legal start must be:
-  - **A.** fully contained on its own alliance side (columns A/B/C red, D/E/F blue),
-  - **B.** not attached to, entangled with, or suspended from any field element,
-  - **C.** **touching the FIELD perimeter wall**,
-  - **D.** not contacting or inside the scoring volume of a FLOWER,
-  - **E.** **not in the LOADING ZONE**,
-  - **F.** confined to STARTING CONFIGURATION (18 in cube, R102/R103),
-  - **G.** in contact with exactly 4 pre-load POLLEN on its own alliance side,
-  - **H.** fully motionless after INIT.
-  Violation: match will not start until fixed; DISABLED/removed if not a quick remedy.
-- So starts are a **region along each alliance's perimeter wall**, not fixed points. Dashboard
-  offers named presets (audience-wall and rear-wall segments, left/centre/right of the legal span,
-  mirrored red/blue) plus free x/y/heading entry, and validates: inside own columns, touching wall,
-  outside loading zone, outside flower volumes, inside 18 in cube.
-- Note from match flow: robots start contacting 4 pre-load POLLEN; alliance walls are the audience
-  wall (red side) and rear wall (blue side) per the field layout — confirm against the field
-  diagram images before hard-coding.
+User follow-ups:
+- Record/replay must let the user choose where the robot starts on the field so pose maps
+  correctly to the drawn field (Pedro localizes relative to the start pose). Provide all legal
+  starting positions from the BIOBUZZ manual + free pose entry + validation.
+- Update `plan.md` every ~5 minutes with full detail and commit+push it as a usage-limit backup.
 
-### Robot model
+## Research notes (keep, expensive to redo)
 
-- Confirmed by the user: we run the **mecanum** StarterBot, goBILDA `3200-2627-0004`
-  (Sketchfab "3200-2627-0004 Starter Bot", 34,492,948 faces — unusable in a browser).
-- Official STEP downloaded to `%TEMP%\gobilda_cad\x\3200-2627-0004.step` (419,530,591 bytes).
-  There is **no CAD converter on this machine** (no node, no python, no Blender, no assimp).
-- Decision: **procedural Three.js model** to StarterBot proportions: Strafer chassis, 4 mecanum
-  wheels with visible rollers, GripForce Gecko intake, launcher flywheel + windmill feeder,
-  control hub, battery, flower-intake servo arm. Colour-code mechanisms so telemetry animates them
-  (wheel spin from drive power, intake spin, launcher wheel speed, windmill rotation, servo angle).
-- Field is procedural too (boxes/planes from manual dimensions), so no 35 MB STEP dependency.
+### Web server
 
-### Assets already fetched (temp, not in repo)
+- `CoreRobotWebServer` (module `RobotServer`) is a NanoHTTPD with `DEFAULT_PORT = 8080`; created in
+  `FtcRobotControllerService.onCreate`, started with network connection, stopped on destroy.
+- `RobotWebHandlerManager.serve` does **exact `handlerMap.get(uri)`** then falls back to SDK
+  `serveAsset`. No wildcard/prefix — enumerate files (`WebAssets.list`) and register each.
+  Hands off to observers (`WebObserver`), then handler. No built-in auth.
+- Response helpers available on `fi.iki.elonen.NanoHTTPD`:
+  `newFixedLengthResponse(IStatus, mime, String|InputStream, long)`,
+  `newChunkedResponse(IStatus, mime, InputStream)`. `Response.addHeader`, `setChunkedTransfer`,
+  `setData`, `setMimeType`, `setGzipEncoding`. Status enum `Response.Status.OK / INTERNAL_ERROR /
+  BAD_REQUEST / NOT_FOUND ...`.
+- WebSocket alternative exists (`WebServer.getWebSocketManager()`) but **SSE/HTTP polling chosen**
+  for simplicity. SSE can be added by a handler returning `newChunkedResponse` writing events
+  from a `PipedInputStream`/producer thread, or the UI can poll `/state` at 10 Hz (start with
+  polling/SSE decision in frontend milestone; no hardware calls from web threads ever).
+- Asset dir is `TeamCode/src/main/assets/web/`; APK rebuild needed for asset changes (no hot
+  reload of web assets unless we add file-based serving — optional later).
 
-| Asset | Path | Notes |
-|---|---|---|
-| BIOBUZZ manual HTML (TU13) | `%TEMP%\biobuzz_cm.html` | text + `…_files/imageNNN.png/jpg` refs |
-| Field CAD STEP | `%TEMP%\field_cad\field-cad-step.step` | 35,206,208 bytes, from `…/field/field-cad-step` |
-| StarterBot STEP | `%TEMP%\gobilda_cad\x\3200-2627-0004.step` | 419 MB, reference only |
-| Field CAD zip | `%TEMP%\field_cad.zip` | 6,607,131 bytes |
+### Field + starting positions (BIOBUZZ manual TU13)
 
-Manual image URLs are relative (`BIOBUZZ%20Competition%20Manual%20-%20TU13_files/imageNNN.*`) to
-`https://ftc-resources.firstinspires.org/ftc/archive/2027/game/cm-html/`. Download the field
-diagrams (Figure 9-4 columns, field isometric, scoring elements) to `docs/` or the dashboard assets
-only if we need them as textures; prefer drawn geometry.
+Manual HTML saved at `%TEMP%\biobuzz_cm.html` (from
+`https://ftc-resources.firstinspires.org/ftc/archive/2027/game/cm-html/BIOBUZZ%20Competition%20Manual%20-%20TU13.htm`).
+Field CAD STEP unzipped at `%TEMP%\field_cad\field-cad-step.step` (35,206,208 B).
+StarterBot STEP (reference only, 419 MB) at `%TEMP%\gobilda_cad\x\3200-2627-0004.step`.
 
-Useful links:
+- Field ≈ 144 in × 144 in (365.75 cm) inside walls; TILES floor; 6 FIELD columns A–F:
+  red = A,B,C; blue = D,E,F.
+- Elements: POLLEN, NECTAR, HIVE/CELLS (hive tips), FLOWERS (scoring volumes), GARDEN, LOADING
+  ZONE, alliance walls (audience + rear).
+- **G304** legal robot setup: (A) fully contained on own alliance's side (columns A/B/C red or
+  D/E/F blue); (B) not attached/entangled/suspended; (C) **touching the FIELD perimeter wall**;
+  (D) not contacting or inside a FLOWER scoring volume; (E) **not in the LOADING ZONE**;
+  (F) inside STARTING CONFIGURATION 18 in cube; (G) contacting exactly 4 pre-load POLLEN on own
+  side; (H) motionless after INIT. Violation → match won't start / DISABLED.
+- Starts are a **region along the alliance wall**, not fixed points. UI: named presets along
+  legal wall segments (audience wall + rear wall, avoiding loading zone and flower volumes,
+  mirrored red/blue) + free x/y/heading input + G304 validation hints.
+- Manual images are at relative path `BIOBUZZ%20Competition%20Manual%20-%20TU13_files/imageNNN.*`
+  under the cm-html directory. Need to download the field diagram figures (to locate HIVE,
+  FLOWERS, GARDEN, LOADING ZONE, column boundaries) — TODO next research step. Record exact
+  coordinates in a `field.js` data module with source comment.
 
-- Manual: <https://ftc-resources.firstinspires.org/ftc/game/manual?season=biobuzz>
-- Field page: <https://ftc-resources.firstinspires.org/ftc/archive/2027/field>
-- Field CAD: <https://ftc-resources.firstinspires.org/ftc/archive/2027/field/field-cad-step>
-- Onshape field: <https://cad.onshape.com/documents/a355e772e3d24813de7852ee/w/f106353168f1f92100b81259/e/95d1e1e442b4138cccaf2d73>
-- StarterBot (mecanum) guide: <https://gobilda.com/ftc-starterbot-with-mecanum-wheels-resource-guide-2026-2027/>
+### Three.js / 3D
 
-### No build step
+- No Node/npm/python/Blender on this machine. Frontend = hand-written ES modules + CSS.
+- Trying to fetch `three.module.min.js` from unpkg gave **403**. Options: try other CDNs
+  (`cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js`, `esm.sh`, GitHub raw), or
+  write our own tiny WebGL/Canvas 3D renderer. If vendoring succeeds, commit
+  `assets/web/vendor/three.module.min.js` (~650 KB) and import from `/dashboard/vendor/...`.
+  If all CDNs fail, build a compact custom 3D projection renderer (perspective camera, boxes,
+  quads, painter's-algorithm sort) — sufficient for the boxy field + robot and much smaller.
 
-No Node/npm on this machine. Frontend is **hand-written ES modules + CSS**, vendored into
-`TeamCode/src/main/assets/web/`, served from the APK. Three.js is vendored as one module file
-(download once with `Invoke-WebRequest`, commit it). No bundler, no CDN at runtime.
+### Assets in temp (not committed)
 
-## Architecture
+| Asset | Path |
+|---|---|
+| Manual HTML | `%TEMP%\biobuzz_cm.html` |
+| Field CAD STEP | `%TEMP%\field_cad\field-cad-step.step` |
+| Field CAD zip | `%TEMP%\field_cad.zip` |
+| StarterBot STEP | `%TEMP%\gobilda_cad\x\3200-2627-0004.step` |
+| SDK jars extracted | `%TEMP%\ftc_sdks\{FtcCommon,RobotCore,RobotServer}\classes.jar` |
+
+## Architecture (target)
 
 ```
 TeamCode/src/main/java/org/firstinspires/ftc/teamcode/web/
-├── Dashboard.java          registrar entry point, path table, bootstrap, unlock token
-├── DashboardState.java     volatile snapshot: telemetry, health, pose, gamepad, auto timeline
-├── SettingsRegistry.java   reflection over StaticData -> descriptors (label, unit, min, max, default, risky)
-├── SettingsApply.java      validated apply queue, drained on the OpMode thread, persists via StaticData
-├── Profiles.java           named layout/tuning profiles on the hub (/sdcard/FIRST/biobuzz/dashboard/)
-├── Recorder.java           ring buffer of samples, JSON/CSV export
-├── Json.java               tiny writer/parser (no gson dependency in TeamCode)
-└── handlers/               one small class per endpoint group
+├── Dashboard.java      registrar, asset + API path registration
+├── WebAssets.java      asset list/read/mime
+├── Json.java           JSON writer/parser
+├── DashboardState.java live snapshot + trail + events
+├── Settings.java       tunable descriptors, queue, drain
+├── Api.java            endpoints + unlock token
+├── Recorder.java       loop-sampled ring buffer
+└── Profiles.java       hub profile files
 
 TeamCode/src/main/assets/web/
 ├── index.html
-├── app/                    ES modules: api, store, router, widgets, field3d, robot3d, palette, charts
-├── styles/                 Linear-like theme (dark, hairlines, dense type, keyboard-first)
-└── vendor/three.module.js
+├── styles/app.css      Linear-like dark theme tokens + components
+├── app/main.js         boot, router, hotkeys, palette
+├── app/api.js          fetch helpers + state poll/SSE + store
+├── app/widgets.js      tile, gauge, sparkline, chart, bar, pill, table renderers
+├── app/field.js        field geometry data + G304 start presets + validation
+├── app/field3d.js      3D field + StarterBot model, camera, trail, animation
+├── app/charts.js       canvas multi-series line chart + scrubbing
+├── app/recorder.js     record/replay timeline
+├── app/gamepad.js      SVG gamepad visualizer
+├── app/settings.js     tuning page logic
+└── vendor/three...     (if download works)
 ```
 
-### HTTP API (all under `/dashboard`)
+### API reference (implemented in Java)
 
-| Method | Path | Purpose |
+| Method | URL | Body / notes |
 |---|---|---|
-| GET | `/dashboard/` | app shell (`index.html`) |
-| GET | `/dashboard/app/*`, `/dashboard/styles/*`, `/dashboard/vendor/*` | static assets (each path registered explicitly) |
-| GET | `/dashboard/api/state` | full snapshot (telemetry, pose, health, gamepad, auto state) |
-| GET | `/dashboard/api/stream` | Server-Sent Events, ~20 Hz snapshots |
-| GET | `/dashboard/api/settings` | descriptors for every tunable + current values |
-| POST | `/dashboard/api/settings` | `{values:{key:value}}` validated apply, persists to prefs |
-| POST | `/dashboard/api/settings/reset` | reset one/all to `DEF_*` |
-| POST | `/dashboard/api/unlock` | exchange the on-screen code for a write token |
-| GET/POST/DELETE | `/dashboard/api/profiles` | hub-side named layout + tuning profiles |
-| POST | `/dashboard/api/record/start`, `…/stop` | recorder control |
-| GET | `/dashboard/api/record` | recorded samples |
-| GET | `/dashboard/api/log` | recent match-log lines |
+| GET | `/dashboard/api/ping` | `{ok, robot, time}` |
+| GET | `/dashboard/api/state` | full snapshot: `{now, session, telemetry, auto, pose, gamepad, recording, recorded, locked, trail:[[x,y,h,t]], events:[{t,text}]}` |
+| GET | `/dashboard/api/settings` | `{settings:[{key,label,category,unit,min,max,step,default,risky,integer,pending,value}]}` |
+| POST | `/dashboard/api/settings` | `{token, values:{key:number}}` → `{ok, settings:[...]}` or `{ok:false,error}` |
+| POST | `/dashboard/api/settings/reset` | `{token, key?}` → `{ok, settings:[...]}` |
+| POST | `/dashboard/api/unlock` | `{code:"biobuzz"}` → `{ok:true, token}` (wrong code → error) |
+| POST | `/dashboard/api/lock` | `{}` → `{ok:true}`, clears token |
+| POST | `/dashboard/api/record/start` | `{token}` |
+| POST | `/dashboard/api/record/stop` | `{token}` |
+| GET | `/dashboard/api/record` | `{recording,count,durationMs,keys:[...],samples:[[t,x,y,heading,launcherVel,launcherTarget,batteryV,lf,rf,lb,rb,intake,windmill],...]}` |
+| GET | `/dashboard/api/profiles` | `{profiles:[{id,data}]}` |
+| POST | `/dashboard/api/profiles` | `{token, name, data}` → `{ok,id,name}` |
+| DELETE | `/dashboard/api/profiles` | `{token, id}` → `{ok}` |
 
-Writes are rejected unless the request carries the unlock token; the token only exists while the
-dashboard is unlocked in the UI. Every write is echoed into the robot log.
+Note: `DELETE` carries a JSON body; NanoHTTPD supports reading body for DELETE via `parseBody`
+(verify on hub). If not, switch to POST `/profiles/delete`.
 
-### Threading rules (hard requirements)
+## Milestones / checklist
 
-- The OpMode loop thread only **writes** a `DashboardState` snapshot: plain field assignments on a
-  mutable object, no locks, no allocation in the hot path.
-- The web server thread only **reads** it and serialises JSON.
-- **No hardware calls from web threads.** Setting changes are queued and applied by
-  `SettingsApply.drain()` at the top of the OpMode loop.
-- Never block the OpMode thread on HTTP, file I/O or profile saves.
+### 0. Spike — DONE
+- [x] Registrar found by SDK, `/dashboard/api/ping` 200, assets 200, only 8080/8081 ports.
+- [x] Fallback server not needed.
 
-### Safety rules (robot code)
+### 1. Java telemetry core — DONE (compiled + unit-tested; state API not yet curl-tested on hub)
+- [x] `DashboardState`, teleop + auto publishing, recorder sampling, profiles.
+- [ ] Re-verify `/dashboard/api/state` on hub after install.
 
-- All hardware access stays null-guarded (`Hardware.optional(...)`); the dashboard must work on the
-  partial test bot and simply report missing devices.
-- No new motor/servo writes from the dashboard beyond applying `StaticData` tunables that existing
-  code already reads.
-- No OpMode start/stop, no drive control, no autonomous triggers from the browser.
-- Dashboard defaults to locked; risky settings (launcher speed, drive scale, windmill power,
-  launcher PID) need an explicit confirm.
+### 2. Settings registry — DONE (7 tests pass)
+- [x] 16 descriptors, validation, apply on OpMode thread, prefs save, reset, token lock.
 
-## Milestones
+### 3. Frontend shell — TODO (next)
+- [ ] Try `https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js`; keep file only
+      if valid JS (starts with comment/export). Else custom renderer plan.
+- [ ] `app/api.js`: fetch helpers; `unlock(code)`, `post(path, body)` adds token automatically;
+      poll `/state` at 10 Hz (pause when tab hidden) + rolling local history for charts.
+- [ ] Layout: left sidebar (Overview, Tuning, Field, Recorder, Alerts?, Logs, Settings),
+      top bar (connection/latency, OpMode name/state pill, lock/unlock button, recording dot,
+      profile selector).
+- [ ] Tabs = hash routes `#/overview`, `#/tuning`, `#/field`, `#/recorder`, `#/logs`, `#/settings`.
+- [ ] `widgets.js`: tile (label, big value, unit, delta), gauge arc, sparkline, multi-series
+      canvas chart with axes/tooltip, bar meter, status pill, table, empty/disconnected states.
+- [ ] CSS: Linear-style dark theme, 13-14 px dense, hairline borders, 8 px radii, subtle focus
+      rings, responsive grid, toasts.
+- [ ] Overview tab: launcher vel vs target gauge + chart, battery tile + sparkline, intake /
+      feeder / drive wheel bars, drive mode, flower servo position, missing hardware alert,
+      OpMode state.
 
-### 0. Spike — confirm 8080 works (do first) — DONE
-- [x] `web/Dashboard.java` with `@WebHandlerRegistrar public static void register(Context, WebHandlerManager)`
-      registering `/dashboard`, `/dashboard/`, `/dashboard/api/ping` and every `assets/web/**` file.
-- [x] Verified on hub (app restarted): log `BioBuzzDashboard: dashboard registered at /dashboard/ (5 files)`,
-      `GET /dashboard/api/ping` → 200 `{"ok":true,"robot":"BioBuzz",...}`, `/dashboard/` 200, assets 200
-      with correct MIME types. SDK server on `:8080` already running (`netstat` shows 8080 + 8081 SDK).
-      No fallback server needed.
-- [x] Still to re-check after OpModes are wired: server survives init/start/stop.
-- Decision recorded: use the SDK `CoreRobotWebServer` via `@WebHandlerRegistrar`; exact-path
-  registration from `WebAssets.list()`; `Json` is a tiny in-repo writer/parser.
+### 4. Field view — TODO
+- [ ] Download manual field diagram images and extract layout; write `app/field.js` with field
+      constants (144×144 in, column boundary lines A–F, walls, HIVE, FLOWERS, GARDEN, LOADING
+      ZONE, alliance colors) + named start presets + `validateStart(pose)` (G304 rules).
+- [ ] 3D view (Three.js if vendored; else internal projection): field floor + walls, elements,
+      robot StarterBot model (Strafer chassis, 4 mecanum wheels with rollers, intake, launcher,
+      windmill, hub, battery, flower servo), live pose/heading from `/state.pose`, trail from
+      `state.trail`, animated wheels/intake/launcher/windmill, camera presets (overview, top,
+      follow, driver), orbit controls (pointer drag + wheel).
+- [ ] 2D top-down canvas toggle with same data.
+- [ ] Start-pose selector: presets + free x/y/heading, applies pose origin for the map; validate
+      G304 and show hints; persist chosen start in local profile.
+- [ ] Handle no-pose state gracefully.
 
-### 1. Java telemetry core
-- [ ] `DashboardState`: pose (x, y, heading, Pinpoint frame), drivetrain powers, launcher
-      velocity/target/PID, intake, windmill, flower servo, battery voltage, loop time, OpMode
-      name/state, hardware presence map, gamepad snapshot, auto state + waypoints.
-- [ ] Publish from teleop (`BioBuzzStarterbotTeleopMecanum.loop()`) and `FullAutoMain`.
-- [ ] Auto timeline events (`path`, `shoot`, `intake`, `idle`) + waypoint list from the path defs.
-- [ ] Health evaluation: missing hardware, low battery, launcher not reaching target, stale loop,
-      no OpMode running.
+### 5. Tuning UI — TODO
+- [ ] `settings.js`: load `/settings`, group by category, search box, each row: label, description,
+      slider (min..max step) + number input + unit + default marker + reset button.
+- [ ] Locked state disables editing with “Unlock” CTA; unlock modal asks for code (`biobuzz`).
+- [ ] Risky settings show confirm dialog (shows old → new); all edits staged in a dirty list with
+      “Apply changes” and “Discard”, or immediate apply with confirm — pick staged+Apply.
+- [ ] Reset-all with confirm; toast on success/error; show pending values.
 
-### 2. Settings registry
-- [ ] Reflection over `StaticData` public static fields → descriptor: key, label, unit, min, max,
-      default, category, risky, step.
-- [ ] Validate + apply on the OpMode thread; persist with `StaticData.saveTuning`.
-- [ ] Unit tests: every public static tunable has a descriptor; clamping; unknown key rejected;
-      reset-to-default; JSON escaping.
+### 6. Recorder + replay — TODO
+- [ ] Recorder tab: Start/Stop (needs unlocked), live sample count/duration, download JSON + CSV
+      (client-side blob), list of fields.
+- [ ] Replay: load `/record`, timeline scrubber, play/pause/speed, synced charts + pose on
+      field view, events markers from `/state.events`.
+- [ ] Start-position picker used by the replay map.
 
-### 3. Frontend shell
-- [ ] Router + tabs: Overview, Tuning, Field, Recorder, Logs, Settings.
-- [ ] Design tokens (Linear-like: dark, hairline borders, dense tables, focus rings).
-- [ ] Store on SSE with reconnect + connection/latency indicator.
-- [ ] Widgets: numeric tile, gauge, sparkline, multi-series chart, bar meter, status pill, table.
+### 7. Extras — TODO
+- [ ] Alerts/health panel + toasts: missing hardware, low battery (<12 V), launcher not reaching
+      target (>3 s while shooting), stale loop (>500 ms while running), disconnected, pose
+      invalid, unlocked warning.
+- [ ] Gamepad visualizer (SVG controller, sticks/triggers/buttons live).
+- [ ] Auto timeline: current path, state, events, waypoints list/table.
+- [ ] Command palette Ctrl/Cmd-K (jump tabs, lock/unlock, record, start presets, reset layout,
+      apply/discard tuning) + hotkeys `1..6`, `L`, `R`, `F`, `/` search.
+- [ ] Logs tab: session events list (from `/state.events`).
+- [ ] Settings tab: profile save/load/delete (browser localStorage + hub), layout editor
+      (show/hide widgets, reset), export/import JSON, robot info (start pose, frame notes).
 
-### 4. Field view
-- [ ] Field geometry from manual dimensions: walls, tiles, columns A–F, HIVE/CELLS, FLOWERS,
-      GARDEN, LOADING ZONE, alliance colours.
-- [ ] Procedural StarterBot model with animated mechanisms.
-- [ ] Live pose, heading, trail, ghost of the previous run.
-- [ ] Starting-position presets (legal wall spans) + free pose entry with G304 validation.
-- [ ] 2D top-down toggle, orbit/pan/zoom, camera presets (follow, overhead, driver).
+### 8. Finish — TODO
+- [ ] Java tests (done 7) + any new for endpoints/profiles.
+- [ ] Docs: AGENTS.md (§ dashboard, build note), README, docs/ARCHITECTURE.md, new
+      docs/DASHBOARD.md, skills, logs.md per commit.
+- [ ] Full build/tests, install on hub, verify every tab + API via adb forward, robot run.
+- [ ] Review with user, merge to master (no force push).
 
-### 5. Tuning UI
-- [ ] Grouped settings, search, units, min/max sliders + numeric entry, defaults shown.
-- [ ] Unlock gate, confirm for risky values, reset per-setting and per-group.
-- [ ] Before/after diff list, save-to-hub action.
+## Exact verification commands
 
-### 6. Recorder + replay
-- [ ] Ring buffer in Java (configurable length), start/stop from UI, JSON/CSV download.
-- [ ] Replay: timeline scrubber, speed control, pose on the 3D field, charts synced to the cursor.
-
-### 7. Extras
-- [ ] Alerts panel + toasts.
-- [ ] Gamepad visualizer (SVG controller, live sticks/triggers/buttons).
-- [ ] Auto timeline + waypoints panel.
-- [ ] Command palette (Ctrl/Cmd-K) and hotkeys (`1..6` tabs, `L` lock, `R` record, `F` field).
-- [ ] Layout editor: add/remove/resize widgets, named layouts (browser + hub).
-
-### 8. Finish
-- [ ] Unit tests for new Java (registry, recorder, profiles, JSON, health rules).
-- [ ] Docs: `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, new `docs/DASHBOARD.md`, skills,
-      `logs.md` entry per commit.
-- [ ] Full build + all tests, deploy to the hub, click through every tab, verify on the robot.
-- [ ] Review with the user, then merge to `master` (no force-push).
-
-## Verification checklist
-
-- [ ] `:TeamCode:compileDebugJavaWithJavac`, `:TeamCode:testDebugUnitTest`, `:TeamCode:assembleDebug`.
-- [ ] Dashboard reachable at `http://192.168.43.1:8080/dashboard/` and over `adb forward`.
-- [ ] Telemetry ≥10 Hz with an OpMode running; no OpMode = idle state, no crash.
-- [ ] Editing a setting changes robot behaviour and survives an app restart (prefs).
-- [ ] Reset restores `DEF_*`; lock blocks writes.
-- [ ] Recorder start/stop/export/replay round-trips.
-- [ ] No ports other than 8080 opened by our code.
-- [ ] Robot still runs on the partial test bot (missing hardware tolerated).
-
-## Repo rules that apply to this work (from `AGENTS.md`)
-
-- Only `TeamCode/` is ours; never edit `FtcRobotController/`.
-- Tunables live in `StaticData` as `public static` fields with `DEF_*` defaults, range guards and a
-  prefs restore/save path. New tunables must be added to `restoreTuning`, `saveTuning`,
-  `tuningSnapshot` (and now the settings registry).
-- Every device lookup uses `Hardware.optional(...)`; null-guard all uses.
-- Match existing style, small diffs, beginner-readable code, sparse comments, no AI attribution.
-- `logs.md` gets an entry for **every** commit (what changed, why, what was verified, hash).
-- Build + unit tests must pass before a commit. Commit and push at each verified checkpoint.
-- Ask the user (question tool) before changing major robot behaviour.
+```powershell
+# compile
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+.\gradlew.bat :TeamCode:compileDebugJavaWithJavac --console=plain
+# unit tests
+.\gradlew.bat :TeamCode:testDebugUnitTest --console=plain
+# build + install on hub
+.\gradlew.bat :TeamCode:assembleDebug --console=plain
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+& $adb install -r "TeamCode\build\outputs\apk\debug\TeamCode-debug.apk"
+$adb shell am force-stop com.qualcomm.ftcrobotcontroller
+$adb shell am start -n com.qualcomm.ftcrobotcontroller/org.firstinspires.ftc.robotcontroller.internal.FtcRobotControllerActivity
+# test API from bench
+& $adb forward tcp:8080 tcp:8080
+Invoke-WebRequest http://127.0.0.1:8080/dashboard/api/ping
+Invoke-WebRequest http://127.0.0.1:8080/dashboard/api/state
+curl.exe -X POST http://127.0.0.1:8080/dashboard/api/unlock -H "Content-Type: application/json" -d '{\"code\":\"biobuzz\"}'
+# check untouched SDK no edits, clean ports
+& $adb shell "netstat -ltn 2>/dev/null | grep LISTEN"
+```
 
 ## Open questions / risks
 
-- SDK web server availability while an OpMode runs (Milestone 0 decides; fallback = own NanoHTTPD).
-- Exact path matching means the asset list must be enumerated at runtime — confirm `AssetManager`
-  recursion works from the registrar's context.
-- Pinpoint pose frame vs. field frame: the map must use the same origin/units as
-  `StaticData.currentPose` and the Pedro start poses; confirm sign conventions before drawing.
-- Field element coordinates (HIVE, FLOWERS, GARDEN, LOADING ZONE) still need to be measured from
-  the manual figures / field CAD; the map is only as good as those numbers.
-- Laptop performance with the 3D field + 20 Hz charts (measure, then throttle updates).
-- Hub profile storage path: `/sdcard/FIRST/biobuzz/dashboard/` (app can write under `/sdcard/FIRST`).
+- Three.js CDN download blocked on unpkg (403) — try jsdelivr/GitHub or write custom renderer.
+- Field element exact coordinates still need measuring from manual figures (download images).
+- DELETE-with-body through NanoHTTPD unverified; fallback POST `/profiles/delete`.
+- Pinpoint pose sign/zero conventions unconfirmed on real hardware (test bot may lack Pinpoint).
+- Laptop performance with 3D + charts at 10 Hz polling (throttle, `requestAnimationFrame`,
+  pause hidden tab).
+- Web assets are APK assets (need rebuild+reinstall to update UI); consider live-reload from
+  `/sdcard/FIRST/biobuzz/dashboard/web/` later if it speeds iteration.
+
+## Update log (append every ~5 min)
+
+### 2026-12-17 — checkpoint: Java core
+- Implemented & compiled `DashboardState`, `Settings`, `Api`, `Recorder`, `Profiles`, wired
+  teleop + `FullAutoMain`. Tests: `DashboardRegistryTest` 7 pass (`BUILD SUCCESSFUL in 9s`).
+- Branch commits: `f403465 add web dashboard plan`, `fc15f43 dashboard web server skeleton on
+  port 8080`, next commit `dashboard telemetry, settings registry, recorder and profiles`.
+- Next: frontend shell + three.js vendoring attempt, then field research/images.
