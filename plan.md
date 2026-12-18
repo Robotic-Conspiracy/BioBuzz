@@ -232,7 +232,7 @@ TeamCode/src/main/assets/web/
 | GET | `/dashboard/api/record` | `{recording,count,durationMs,keys:[...],samples:[[t,x,y,heading,launcherVel,launcherTarget,batteryV,lf,rf,lb,rb,intake,windmill],...]}` |
 | GET | `/dashboard/api/profiles` | `{profiles:[{id,data}]}` |
 | POST | `/dashboard/api/profiles` | `{token, name, data}` → `{ok,id,name}` |
-| DELETE | `/dashboard/api/profiles` | `{token, id}` → `{ok}` |
+| POST | `/dashboard/api/profiles/delete` | `{token, id}` → `{ok}` (DELETE bodies unreadable in NanoHTTPD) |
 
 Note: `DELETE` carries a JSON body; NanoHTTPD supports reading body for DELETE via `parseBody`
 (verify on hub). If not, switch to POST `/profiles/delete`.
@@ -243,103 +243,66 @@ Note: `DELETE` carries a JSON body; NanoHTTPD supports reading body for DELETE v
 - [x] Registrar found by SDK, `/dashboard/api/ping` 200, assets 200, only 8080/8081 ports.
 - [x] Fallback server not needed.
 
-### 1. Java telemetry core — DONE (compiled + unit-tested; state API not yet curl-tested on hub)
+### 1. Java telemetry core — DONE (hub-verified)
 - [x] `DashboardState`, teleop + auto publishing, recorder sampling, profiles.
-- [ ] Re-verify `/dashboard/api/state` on hub after install.
+- [x] `/dashboard/api/state` 200 on hub (777 B idle snapshot), 22 asset files registered/served.
 
 ### 2. Settings registry — DONE (7 tests pass)
 - [x] 16 descriptors, validation, apply on OpMode thread, prefs save, reset, token lock.
 
-### 3. Frontend shell — IN PROGRESS
-- [x] Vendored Three.js r169 (`assets/web/vendor/three.module.min.js`, 687,458 B) downloaded from
-      **jsDelivr** (`https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js`; unpkg 403).
-- [x] `index.html`: sidebar + top bar (opmode pill, record pill, latency, lock button), `#view`,
-      `#toasts`, shared modal `#modalRoot`, command palette `#palette`; loads `/dashboard/app/main.js`.
-- [x] `styles/app.css` full Linear-style dark theme: tokens, shell, buttons, pills, cards, grids,
-      tiles, charts/tooltips/legends, gauges, meters, tables, tuning rows, field stage/HUD,
-      presets/validation, gamepad SVG classes, recorder/timeline, logs, modal, palette, toasts, alerts.
-- [x] `app/ui.js` DOM helpers `$ el clear toast fmt fmtSigned clock relTime`, shared `modal`,
-      `confirmModal`, `promptModal`, `closeModal`, `initModalShell`.
-- [x] `app/store.js` API client + store + polling: 10 Hz `/state` (paused when tab hidden),
-      rolling `store.history` (600 rows: t, launcherVel, launcherTarget, batteryV, lf..rb, intake, windmill),
-      token in localStorage, `api.settings/setSettings/resetSettings/record*/profiles/unlock(code)/lock`,
-      stale-token auto-clear when `/state` reports `locked`.
-- [x] `app/charts.js` `LineChart` (multi-series canvas, 60 s window, grid, hover crosshair+tooltip,
-      ResizeObserver), `sparkline`, `meterRow`, `updateMeterRow` (bipolar when min<0).
-- [x] `app/fielddata.js` FIELD 144×144, columns A–F, ZONES, ELEMENTS (hive/garden/flowers),
-      ALLIANCES, START_PRESETS (8 blue + mirrored 8 red), TEAM_AUTO_START (exact blue auto pose),
-      AUTO_WAYPOINTS, `validateStart(pose)` G304 checks, `nearestPreset`, `loadStartPose/saveStartPose`
-      (localStorage key `biobuzz.dashboard.startPose`, default = TEAM_AUTO_START, event `biobuzz:startpose`).
-- [x] `app/field3d.js` Three.js scene: textured floor (columns/red-blue halves), walls, loading
-      zones, GARDEN disc, HIVE hex + 6 CELLS petals, FLOWERS + rings, labels; procedural mecanum
-      StarterBot (chassis, plate, 4 wheels w/ rollers, intake + roller, launcher housing/flywheel,
-      windmill, hub, battery, servo, flower arm/flap); animated wheels/flywheel/windmill/intake/
-      flower arm from telemetry; trail line (max 900 pts); start marker + arrow; auto waypoints;
-      orbit/pan/zoom pointer controls; camera presets overview/top/follow/driver; `update(state)`,
-      `setStartPose`, `setOverlays`, `dispose`.
-- [x] `app/field2d.js` `drawField2D(canvas, {pose, trail, startPose, waypoints, label})` top-down
-      map (halves, columns, loading, garden/hive/flowers, waypoints, trail, start box + arrow, robot).
-- [x] `app/alerts.js` `computeAlerts(state, connected, mem)` (disconnected, missing hardware,
-      stale loop >800 ms, battery <12.2/11.5 V, launcher stalled >3 s, locked/unlocked, auto disabled,
-      no pose) + `createAlertsPanel()` stable DOM.
-- [x] `app/gamepad.js` `createGamepad()` SVG gamepad1 visualizer (sticks, triggers, bumpers,
-      face buttons, dpad) with live update.
-- [x] `app/overview.js` Overview page: 4 tiles (session/launcher/battery/drive mode), pose tile,
-      auto card, launcher line chart, battery chart, drive meters, intake/feeder/flower meters,
-      gamepad card, alerts card; `WIDGETS` list + `hiddenWidgets()/saveHiddenWidgets()` (localStorage
-      `biobuzz.dashboard.hiddenWidgets`, event `biobuzz:layout`).
-- [ ] Remaining frontend (next): `field.js` page + start picker, `tuning.js`, `recorder.js` replay,
-      `logs.js`, `settingsPage.js` profiles/layout/export, `main.js` router/nav/hotkeys/palette/unlock.
-- [ ] Then build + install on hub, verify `/dashboard/api/state` etc via adb forward, browser test.
-- [ ] Alerts are currently embedded in Overview card + topbar pill; no separate Alerts tab (fixed tabs:
-      Overview, Tuning, Field, Recorder, Gamepad, Logs, Settings).
+### 3. Frontend shell — DONE
+- [x] Vendored Three.js r169 from jsDelivr (unpkg 403): `assets/web/vendor/three.module.min.js` 687,458 B.
+- [x] `index.html`: sidebar, top bar (opmode pill, record pill, alert pill, latency, lock button),
+      `#view`, `#toasts`, shared modal `#modalRoot`, palette `#palette`.
+- [x] `styles/app.css`: full Linear-style dark theme (shell, pills, cards, tiles, charts, meters,
+      tiers, tuning rows, field stage, presets, gamepad SVG, recorder, modal, palette, toasts, alerts).
+- [x] `app/ui.js` (`$ el clear toast fmt fmtSigned clock relTime`, shared `modal/confirmModal/
+      promptModal/closeModal/initModalShell`), `app/store.js` (fetch + 10 Hz polling paused when
+      hidden, store.history 600 rows, token, API helpers incl `deleteProfile` -> `/profiles/delete`),
+      `app/charts.js` (LineChart, sparkline, meterRow/updateMeterRow).
+- [x] `app/overview.js` (+ `WIDGETS`, hidden-widget pref) — verified in browser screenshot.
+- [x] `app/fielddata.js`, `field3d.js`, `field2d.js`, `field.js`, `startpicker.js`.
+- [x] `app/alerts.js`, `gamepad.js`, `gamepadPage.js`, `logs.js`, `tuning.js`, `recorder.js`,
+      `settingsPage.js`, `main.js` (router, nav, hotkeys 1..7/L/R//, Ctrl-K palette, unlock modal).
+- [x] Browser check on hub (adb forward): all 7 tabs mount, zero console errors; Field 3D WebGL true,
+      2D map toggle, Tuning locked banner rendered.
+- [x] Screenshot fixes queued in assets: dynamic-width label canvas, overview camera radius 262,
+      2D map padTop/padBottom, alert pill hidden class, wallTouchTolerance 4 in.
 
-### 4. Field view — TODO
-- [ ] Download manual field diagram images and extract layout; write `app/field.js` with field
-      constants (144×144 in, column boundary lines A–F, walls, HIVE, FLOWERS, GARDEN, LOADING
-      ZONE, alliance colors) + named start presets + `validateStart(pose)` (G304 rules).
-- [ ] 3D view (Three.js if vendored; else internal projection): field floor + walls, elements,
-      robot StarterBot model (Strafer chassis, 4 mecanum wheels with rollers, intake, launcher,
-      windmill, hub, battery, flower servo), live pose/heading from `/state.pose`, trail from
-      `state.trail`, animated wheels/intake/launcher/windmill, camera presets (overview, top,
-      follow, driver), orbit controls (pointer drag + wheel).
-- [ ] 2D top-down canvas toggle with same data.
-- [ ] Start-pose selector: presets + free x/y/heading, applies pose origin for the map; validate
-      G304 and show hints; persist chosen start in local profile.
-- [ ] Handle no-pose state gracefully.
+### 4. Field view — DONE (v1 verified in browser)
+- [x] 3D field + procedural StarterBot, camera presets, orbit/pan/zoom, trail, waypoints, start marker.
+- [x] 2D toggle persisted in `biobuzz.dashboard.fieldMode`; start picker (`17` presets + custom +
+      G304 checklist) persisted in `biobuzz.dashboard.startPose`.
+- [ ] Exact element coordinates still approximate (manual figure images 403; CAD not converted).
+- [ ] Verify with live pose/trail from real robot run.
 
-### 5. Tuning UI — TODO
-- [ ] `settings.js`: load `/settings`, group by category, search box, each row: label, description,
-      slider (min..max step) + number input + unit + default marker + reset button.
-- [ ] Locked state disables editing with “Unlock” CTA; unlock modal asks for code (`biobuzz`).
-- [ ] Risky settings show confirm dialog (shows old → new); all edits staged in a dirty list with
-      “Apply changes” and “Discard”, or immediate apply with confirm — pick staged+Apply.
-- [ ] Reset-all with confirm; toast on success/error; show pending values.
+### 5. Tuning UI — DONE (code; API curl-verified)
+- [x] Grouped cards, search, staged draft map, dirty highlight, slider+number, risky badge, pending
+      pill, reset per key, reset all confirm, locked banner + unlock CTA, apply with risky confirm.
+- [x] Curl verified: wrong/right unlock code, out-of-range rejected with message, valid change read
+      back 9.5, per-key reset back to 10, locked POST rejected `dashboard is locked`.
 
-### 6. Recorder + replay — TODO
-- [ ] Recorder tab: Start/Stop (needs unlocked), live sample count/duration, download JSON + CSV
-      (client-side blob), list of fields.
-- [ ] Replay: load `/record`, timeline scrubber, play/pause/speed, synced charts + pose on
-      field view, events markers from `/state.events`.
-- [ ] Start-position picker used by the replay map.
+### 6. Recorder + replay — DONE (code; record start/stop curl-verified)
+- [x] Start/Stop, stats, load latest, JSON/CSV download, play/pause/speed, scrub, synced charts,
+      2D replay map with trail + chosen start pose, events list.
+- [x] Bug fixed in Java: `DELETE /profiles` body is empty in NanoHTTPD → `POST /profiles/delete`
+      endpoint; `Profiles.delete` validates slug id directly; `Profiles.write` keeps 6 decimals.
+      (Needs rebuild/install/curl re-verify after this checkpoint.)
 
-### 7. Extras — TODO
-- [ ] Alerts/health panel + toasts: missing hardware, low battery (<12 V), launcher not reaching
-      target (>3 s while shooting), stale loop (>500 ms while running), disconnected, pose
-      invalid, unlocked warning.
-- [ ] Gamepad visualizer (SVG controller, sticks/triggers/buttons live).
-- [ ] Auto timeline: current path, state, events, waypoints list/table.
-- [ ] Command palette Ctrl/Cmd-K (jump tabs, lock/unlock, record, start presets, reset layout,
-      apply/discard tuning) + hotkeys `1..6`, `L`, `R`, `F`, `/` search.
-- [ ] Logs tab: session events list (from `/state.events`).
-- [ ] Settings tab: profile save/load/delete (browser localStorage + hub), layout editor
-      (show/hide widgets, reset), export/import JSON, robot info (start pose, frame notes).
+### 7. Extras — DONE (code)
+- [x] Alerts/health panel + toasts + topbar alert pill (hidden when 0 after class fix).
+- [x] Gamepad visualizer page + raw values + mapping notes.
+- [x] Auto timeline in Overview card, waypoints on maps, Logs events table.
+- [x] Command palette (tabs, lock/unlock, record, reset layout, 2D/3D toggle, all start presets),
+      hotkeys `1..7`, `L`, `R`, `/`, `Esc`.
+- [x] Settings: hub + browser profiles save/load/delete, layout show/hide + reset, export/import JSON,
+      robot & field info + G304 validity.
 
-### 8. Finish — TODO
-- [ ] Java tests (done 7) + any new for endpoints/profiles.
-- [ ] Docs: AGENTS.md (§ dashboard, build note), README, docs/ARCHITECTURE.md, new
-      docs/DASHBOARD.md, skills, logs.md per commit.
-- [ ] Full build/tests, install on hub, verify every tab + API via adb forward, robot run.
+### 8. Finish — IN PROGRESS
+- [ ] Rebuild + install after `Api.java`/`Profiles.java` fixes; re-verify `/profiles/delete`.
+- [ ] Docs: AGENTS.md (§ dashboard, build note), README, docs/ARCHITECTURE.md, docs/DASHBOARD.md,
+      skills, `logs.md` entries for every dashboard commit.
+- [ ] Full build/tests, cleanup test profile files on hub, robot run.
 - [ ] Review with user, merge to master (no force push).
 
 ## Exact verification commands
@@ -367,16 +330,28 @@ curl.exe -X POST http://127.0.0.1:8080/dashboard/api/unlock -H "Content-Type: ap
 
 ## Open questions / risks
 
-- Three.js CDN download blocked on unpkg (403) — try jsdelivr/GitHub or write custom renderer.
-- Field element exact coordinates still need measuring from manual figures (download images).
-- DELETE-with-body through NanoHTTPD unverified; fallback POST `/profiles/delete`.
-- Pinpoint pose sign/zero conventions unconfirmed on real hardware (test bot may lack Pinpoint).
-- Laptop performance with 3D + charts at 10 Hz polling (throttle, `requestAnimationFrame`,
-  pause hidden tab).
-- Web assets are APK assets (need rebuild+reinstall to update UI); consider live-reload from
-  `/sdcard/FIRST/biobuzz/dashboard/web/` later if it speeds iteration.
+- Field element exact coordinates still approximate (manual figure images 403 from FTC resources).
+- Pinpoint pose sign/zero conventions unconfirmed on real hardware; teleop does not publish pose.
+- Hub app takes ~16 s from `am start` to display Activity before `:8080` answers.
+- `Json.finite` rounds to 3 decimals (telemetry ok; profiles keep 6 in `Profiles.write`).
+- Web assets are APK assets (rebuild + reinstall for UI changes).
 
 ## Update log (append every ~5 min)
+
+### 2026-12-17 — checkpoint: frontend complete + hub browser test
+- Completed `startpicker.js`, `field.js`, `field3d.js`, `field2d.js`, `tuning.js`, `recorder.js`,
+  `logs.js`, `gamepadPage.js`, `settingsPage.js`, `main.js`; built + installed on hub.
+- Log: `I/BioBuzzDashboard: dashboard registered at /dashboard/ (22 files)`; ping/state/settings/
+  assets all 200 over adb forward. In-app browser: 7 tabs mount, zero console errors; Field 3D
+  WebGL true, 2D map, Tuning locked view screenshots reviewed.
+- Curl: unlock wrong/right, range reject, valid change 9.5 readback, reset to 10, profile save/list,
+  record start/stop, lock rejects edits — all pass.
+- Found: DELETE body unreadable → added `POST /profiles/delete`; `Profiles.delete` slug bug fixed;
+  profile number precision raised to 6 decimals (uncommitted until rebuild+re-verify).
+- Screenshot fixes queued in assets: dynamic label width, overview camera radius 262, 2D padding,
+  alert pill hidden class, wall tolerance 4 in.
+- Uncommitted at checkpoint: frontend assets + `Api.java`/`Profiles.java`. This commit: `plan.md` only.
+- Next: rebuild, install, re-verify delete/UI, clean hub test profiles, commit all + `logs.md`, docs.
 
 ### 2026-12-17 — checkpoint: Java core
 - Implemented & compiled `DashboardState`, `Settings`, `Api`, `Recorder`, `Profiles`, wired
@@ -384,9 +359,3 @@ curl.exe -X POST http://127.0.0.1:8080/dashboard/api/unlock -H "Content-Type: ap
 - Branch commits: `f403465 add web dashboard plan`, `fc15f43 dashboard web server skeleton on
   port 8080`, next commit `dashboard telemetry, settings registry, recorder and profiles`.
 - Next: frontend shell + three.js vendoring attempt, then field research/images.
-
-### 2026-12-17 � checkpoint: frontend modules (work in progress)
-- Downloaded Three.js r169 from jsDelivr (unpkg 403) -> assets/web/vendor/three.module.min.js.
-- Wrote index.html, styles/app.css, app/{ui,store,charts,fielddata,field3d,field2d,alerts,gamepad,overview}.js.
-- Uncommitted WIP frontend files; next: field/tuning/recorder/logs/settings pages + main.js router, then build+install and test on hub.
-- Branch commit for this backup: plan update only.
