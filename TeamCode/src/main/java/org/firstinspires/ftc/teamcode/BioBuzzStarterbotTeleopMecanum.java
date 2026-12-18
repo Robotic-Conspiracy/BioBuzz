@@ -68,6 +68,9 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 import org.firstinspires.ftc.ftccommon.external.OnCreate;
+import org.firstinspires.ftc.teamcode.web.DashboardState;
+import org.firstinspires.ftc.teamcode.web.Recorder;
+import org.firstinspires.ftc.teamcode.web.Settings;
 
 @TeleOp(name = "Mec BioBuzz StarterBot Teleop", group = "StarterBot")
 public class BioBuzzStarterbotTeleopMecanum extends OpMode {
@@ -160,10 +163,24 @@ public class BioBuzzStarterbotTeleopMecanum extends OpMode {
         // seed the edge detection so a button held at START does not count as a fresh press
         dpadUpWasPressed = gamepad1.dpad_up;
         dpadDownWasPressed = gamepad1.dpad_down;
+        DashboardState state = DashboardState.INSTANCE;
+        state.begin("Mec BioBuzz StarterBot Teleop", "teleop");
+        StringBuilder missing = new StringBuilder();
+        if (leftFrontDrive == null) missing.append("left front ");
+        if (rightFrontDrive == null) missing.append("right front ");
+        if (leftBackDrive == null) missing.append("left back ");
+        if (rightBackDrive == null) missing.append("right back ");
+        if (intake == null) missing.append("intake ");
+        if (launcher == null) missing.append("launcher ");
+        if (windmillServo == null) missing.append("windmill ");
+        if (flowerIntake == null) missing.append("flower intake ");
+        if (voltageSensor == null) missing.append("battery ");
+        state.missingHardware = missing.toString().trim();
     }
 
     @Override
     public void loop() {
+        Settings.drain();
         // dpad up toggles always-inverted drive, dpad down toggles invert-while-intake
         boolean upPressed = gamepad1.dpad_up && !dpadUpWasPressed;
         boolean downPressed = gamepad1.dpad_down && !dpadDownWasPressed;
@@ -240,13 +257,53 @@ public class BioBuzzStarterbotTeleopMecanum extends OpMode {
                 driveMode == 1 ? "ON" : "off",
                 driveMode == 2 ? "ON" : "off",
                 driveFlipped ? " (flipped now)" : "");
-        if (voltageSensor != null) telemetry.addData("batteryV", voltageSensor.getVoltage());
+        double batteryV = voltageSensor != null ? voltageSensor.getVoltage() : 0;
+        if (voltageSensor != null) telemetry.addData("batteryV", batteryV);
+
+        DashboardState state = DashboardState.INSTANCE;
+        state.tick();
+        state.launcherVel = launcherVel;
+        state.launcherTarget = StaticData.LAUNCHER_TARGET_VELOCITY;
+        state.launcherReady = launcherReady;
+        state.windmillPower = windmillPower;
+        state.intakePower = intakePower;
+        state.batteryV = batteryV;
+        state.lf = leftFrontPower * StaticData.DRIVE_POWER_SCALE;
+        state.rf = rightFrontPower * StaticData.DRIVE_POWER_SCALE;
+        state.lb = leftBackPower * StaticData.DRIVE_POWER_SCALE;
+        state.rb = rightBackPower * StaticData.DRIVE_POWER_SCALE;
+        state.driveMode = driveMode;
+        state.flowerServo = flowerIntake != null ? flowerIntake.getPosition() : 0;
+        state.flowerExtended = gamepad1.a;
+        state.pidP = StaticData.P;
+        state.pidI = StaticData.I;
+        state.pidD = StaticData.D;
+        state.pidF = StaticData.F;
+        state.leftX = gamepad1.left_stick_x;
+        state.leftY = gamepad1.left_stick_y;
+        state.rightX = gamepad1.right_stick_x;
+        state.rightY = gamepad1.right_stick_y;
+        state.leftTrigger = gamepad1.left_trigger;
+        state.rightTrigger = gamepad1.right_trigger;
+        state.a = gamepad1.a;
+        state.b = gamepad1.b;
+        state.x = gamepad1.x;
+        state.y = gamepad1.y;
+        state.rightBumper = gamepad1.right_bumper;
+        state.leftBumper = gamepad1.left_bumper;
+        state.dpadUp = gamepad1.dpad_up;
+        state.dpadDown = gamepad1.dpad_down;
+        state.dpadLeft = gamepad1.dpad_left;
+        state.dpadRight = gamepad1.dpad_right;
+        Recorder.sample();
+
         telemetry.update();
     }
 
     @Override
     public void stop() {
         if (prefs != null) StaticData.saveTuning(prefs);
+        DashboardState.INSTANCE.end();
     }
 
     void setDriveMode(int mode) {

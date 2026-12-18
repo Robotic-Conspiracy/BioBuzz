@@ -22,9 +22,9 @@ Living document for this feature. **Read this first when resuming.** Update the 
 | Research: G304 starting rules | done (details below) |
 | Research: field geometry + assets | partly (manual HTML + field CAD downloaded to temp; need element coordinates) |
 | Milestone 0 spike (8080 on hub) | **done** — SDK server on 8080 found `teamcode.web.Dashboard.register` (logged `dashboard registered at /dashboard/ (5 files)`), ping/index/assets all 200 over `adb forward` |
-| Java telemetry core | not started |
-| Settings registry | not started |
-| Frontend shell | not started |
+| Java telemetry core | done: `DashboardState` (pose, trail, telemetry, gamepad, auto status, events), `Recorder` (loop-sampled ring buffer), `Profiles` (hub files), wired into teleop + `FullAutoMain` |
+| Settings registry | done: `web/Settings.java` reflection defaults, 16 descriptors, validated queue + `drain()` on OpMode thread, prefs save; `DashboardRegistryTest` (7 tests) passes |
+| Frontend shell | placeholder only (index + ping); real UI next |
 | Field 3D | not started |
 | Tuning UI | not started |
 | Recorder/replay | not started |

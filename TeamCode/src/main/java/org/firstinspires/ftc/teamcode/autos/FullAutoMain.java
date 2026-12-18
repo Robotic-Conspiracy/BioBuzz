@@ -16,6 +16,9 @@ import com.qualcomm.robotcore.hardware.Servo;
 import org.firstinspires.ftc.teamcode.Hardware;
 import org.firstinspires.ftc.teamcode.StaticData;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.web.DashboardState;
+import org.firstinspires.ftc.teamcode.web.Recorder;
+import org.firstinspires.ftc.teamcode.web.Settings;
 
 public abstract class FullAutoMain extends OpMode {
 
@@ -77,6 +80,9 @@ public abstract class FullAutoMain extends OpMode {
         if (follower != null) follower.setPose(GetStartPath());
         missingHardware = findMissingHardware();
         autoReady = missingHardware.isEmpty();
+        DashboardState state = DashboardState.INSTANCE;
+        state.missingHardware = missingHardware;
+        state.autoStatus("", "init", autoReady);
     }
 
     private String findMissingHardware() {
@@ -105,16 +111,55 @@ public abstract class FullAutoMain extends OpMode {
     public void start() {
         // the start delay is counted from START, not from INIT
         startTime = System.currentTimeMillis() / 1000.0;
+        DashboardState dash = DashboardState.INSTANCE;
+        dash.begin(getClass().getSimpleName(), "auto");
+        dash.missingHardware = missingHardware;
+        dash.autoStartAtMs = System.currentTimeMillis();
+        dash.clearTrail();
+        if (follower != null) {
+            Pose start = follower.pose();
+            dash.publishPose(start.x(), start.y(), Math.toDegrees(start.heading()));
+        }
     }
 
     @Override
     public void loop() {
-        if (!autoReady) return;
+        Settings.drain();
+        DashboardState dash = DashboardState.INSTANCE;
+        dash.tick();
+        if (!autoReady) {
+            dash.autoStatus("", "disabled", false);
+            return;
+        }
+        dash.autoStatus(currentPath.name(), stateName(), true);
         if ((System.currentTimeMillis() / 1000.0) - startTime > StaticData.AUTO_START_DELAY_S) {
             follower.update();
             updateMove();
             StaticData.currentPose = follower.pose();
+            Pose pose = follower.pose();
+            dash.publishPose(pose.x(), pose.y(), Math.toDegrees(pose.heading()));
+            dash.launcherTarget = StaticData.AUTO_SHOOT_VELOCITY;
+            dash.launcherVel = launcher != null ? launcher.getVelocity() : 0;
+            dash.launcherReady = Math.abs(dash.launcherVel - StaticData.AUTO_SHOOT_VELOCITY)
+                    <= StaticData.AUTO_SHOOT_TOLERANCE;
+            dash.windmillPower = windmillServo != null ? windmillServo.getPower() : 0;
+            dash.intakePower = intake != null ? intake.getPower() : 0;
+            dash.pidP = StaticData.P;
+            dash.pidI = StaticData.I;
+            dash.pidD = StaticData.D;
+            dash.pidF = StaticData.F;
+            dash.flowerServo = flowerIntake != null ? flowerIntake.getPosition() : 0;
+            Recorder.sample();
         }
+    }
+
+    @Override
+    public void stop() {
+        DashboardState.INSTANCE.end();
+    }
+
+    private String stateName() {
+        return state == null ? "" : state.name();
     }
 
     // follow the current path once, not every loop
@@ -122,6 +167,7 @@ public abstract class FullAutoMain extends OpMode {
         if (followedPath != currentPath) {
             follower.follow(path);
             followedPath = currentPath;
+            DashboardState.INSTANCE.event("follow " + currentPath.name());
         }
     }
 

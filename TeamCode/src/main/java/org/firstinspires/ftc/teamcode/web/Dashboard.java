@@ -31,6 +31,7 @@ public final class Dashboard {
     @WebHandlerRegistrar
     public static void register(Context context, WebHandlerManager manager) {
         Context app = context.getApplicationContext();
+        Api.init(app);
         byte[] index = readAsset(app, "index.html");
 
         registerPath(manager, PREFIX, index, "index.html");
@@ -40,6 +41,7 @@ public final class Dashboard {
                 .put("robot", "BioBuzz")
                 .put("time", System.currentTimeMillis())
                 .toString());
+        Api.register(manager);
 
         List<String> assets = WebAssets.list(app);
         for (String path : assets) {
