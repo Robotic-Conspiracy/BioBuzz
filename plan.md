@@ -304,7 +304,8 @@ Note: `DELETE` carries a JSON body; NanoHTTPD supports reading body for DELETE v
 - [x] `docs/DASHBOARD.md` written.
 - [x] Docs: `docs/DASHBOARD.md`; AGENTS.md (web section, repo map, tests, traps, resources);
       README; docs/ARCHITECTURE.md; skills (dashboard note, 23 tests); `logs.md` entries.
-- [ ] Final build/tests after docs, commit + push everything.
+- [x] Final build/tests after docs (23 tests, `BUILD SUCCESSFUL`); commit `6c6b097`
+      "dashboard frontend, field, recorder and docs" pushed to `origin/web-dashboard`.
 - [ ] Robot run with live telemetry/gamepad/pose if robot is available; refine field element
       coordinates from manual/CAD when images are reachable.
 - [ ] Review with user, merge to master (no force push).
@@ -341,6 +342,16 @@ curl.exe -X POST http://127.0.0.1:8080/dashboard/api/unlock -H "Content-Type: ap
 - Web assets are APK assets (rebuild + reinstall for UI changes).
 
 ## Update log (append every ~5 min)
+
+### 2026-12-17 — checkpoint: all dashboard work committed
+- `6c6b097` pushed to `origin/web-dashboard`: frontend assets + vendored Three.js, `Api.java`/
+  `Profiles.java` fixes, docs (`DASHBOARD.md`, `AGENTS.md`, `README.md`, `ARCHITECTURE.md`,
+  skills), `logs.md` entries, `plan.md`.
+- Verified after docs: `:TeamCode:testDebugUnitTest` `BUILD SUCCESSFUL` (23 tests, 0 failures);
+  hub install + curl + all-tab browser checks done before commit.
+- Working tree clean. Waiting on user review / optional robot run before merge to `master`.
+- Risks unchanged: approximate field element coordinates; teleop publishes no Pinpoint pose;
+  UI assets require APK rebuild/reinstall.
 
 ### 2026-12-17 — checkpoint: docs done, ready to commit
 - Updated `AGENTS.md` (web section, repo map, 23 tests, dashboard traps, resources), `README.md`
