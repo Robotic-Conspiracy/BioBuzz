@@ -250,22 +250,49 @@ Note: `DELETE` carries a JSON body; NanoHTTPD supports reading body for DELETE v
 ### 2. Settings registry — DONE (7 tests pass)
 - [x] 16 descriptors, validation, apply on OpMode thread, prefs save, reset, token lock.
 
-### 3. Frontend shell — TODO (next)
-- [ ] Try `https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js`; keep file only
-      if valid JS (starts with comment/export). Else custom renderer plan.
-- [ ] `app/api.js`: fetch helpers; `unlock(code)`, `post(path, body)` adds token automatically;
-      poll `/state` at 10 Hz (pause when tab hidden) + rolling local history for charts.
-- [ ] Layout: left sidebar (Overview, Tuning, Field, Recorder, Alerts?, Logs, Settings),
-      top bar (connection/latency, OpMode name/state pill, lock/unlock button, recording dot,
-      profile selector).
-- [ ] Tabs = hash routes `#/overview`, `#/tuning`, `#/field`, `#/recorder`, `#/logs`, `#/settings`.
-- [ ] `widgets.js`: tile (label, big value, unit, delta), gauge arc, sparkline, multi-series
-      canvas chart with axes/tooltip, bar meter, status pill, table, empty/disconnected states.
-- [ ] CSS: Linear-style dark theme, 13-14 px dense, hairline borders, 8 px radii, subtle focus
-      rings, responsive grid, toasts.
-- [ ] Overview tab: launcher vel vs target gauge + chart, battery tile + sparkline, intake /
-      feeder / drive wheel bars, drive mode, flower servo position, missing hardware alert,
-      OpMode state.
+### 3. Frontend shell — IN PROGRESS
+- [x] Vendored Three.js r169 (`assets/web/vendor/three.module.min.js`, 687,458 B) downloaded from
+      **jsDelivr** (`https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js`; unpkg 403).
+- [x] `index.html`: sidebar + top bar (opmode pill, record pill, latency, lock button), `#view`,
+      `#toasts`, shared modal `#modalRoot`, command palette `#palette`; loads `/dashboard/app/main.js`.
+- [x] `styles/app.css` full Linear-style dark theme: tokens, shell, buttons, pills, cards, grids,
+      tiles, charts/tooltips/legends, gauges, meters, tables, tuning rows, field stage/HUD,
+      presets/validation, gamepad SVG classes, recorder/timeline, logs, modal, palette, toasts, alerts.
+- [x] `app/ui.js` DOM helpers `$ el clear toast fmt fmtSigned clock relTime`, shared `modal`,
+      `confirmModal`, `promptModal`, `closeModal`, `initModalShell`.
+- [x] `app/store.js` API client + store + polling: 10 Hz `/state` (paused when tab hidden),
+      rolling `store.history` (600 rows: t, launcherVel, launcherTarget, batteryV, lf..rb, intake, windmill),
+      token in localStorage, `api.settings/setSettings/resetSettings/record*/profiles/unlock(code)/lock`,
+      stale-token auto-clear when `/state` reports `locked`.
+- [x] `app/charts.js` `LineChart` (multi-series canvas, 60 s window, grid, hover crosshair+tooltip,
+      ResizeObserver), `sparkline`, `meterRow`, `updateMeterRow` (bipolar when min<0).
+- [x] `app/fielddata.js` FIELD 144×144, columns A–F, ZONES, ELEMENTS (hive/garden/flowers),
+      ALLIANCES, START_PRESETS (8 blue + mirrored 8 red), TEAM_AUTO_START (exact blue auto pose),
+      AUTO_WAYPOINTS, `validateStart(pose)` G304 checks, `nearestPreset`, `loadStartPose/saveStartPose`
+      (localStorage key `biobuzz.dashboard.startPose`, default = TEAM_AUTO_START, event `biobuzz:startpose`).
+- [x] `app/field3d.js` Three.js scene: textured floor (columns/red-blue halves), walls, loading
+      zones, GARDEN disc, HIVE hex + 6 CELLS petals, FLOWERS + rings, labels; procedural mecanum
+      StarterBot (chassis, plate, 4 wheels w/ rollers, intake + roller, launcher housing/flywheel,
+      windmill, hub, battery, servo, flower arm/flap); animated wheels/flywheel/windmill/intake/
+      flower arm from telemetry; trail line (max 900 pts); start marker + arrow; auto waypoints;
+      orbit/pan/zoom pointer controls; camera presets overview/top/follow/driver; `update(state)`,
+      `setStartPose`, `setOverlays`, `dispose`.
+- [x] `app/field2d.js` `drawField2D(canvas, {pose, trail, startPose, waypoints, label})` top-down
+      map (halves, columns, loading, garden/hive/flowers, waypoints, trail, start box + arrow, robot).
+- [x] `app/alerts.js` `computeAlerts(state, connected, mem)` (disconnected, missing hardware,
+      stale loop >800 ms, battery <12.2/11.5 V, launcher stalled >3 s, locked/unlocked, auto disabled,
+      no pose) + `createAlertsPanel()` stable DOM.
+- [x] `app/gamepad.js` `createGamepad()` SVG gamepad1 visualizer (sticks, triggers, bumpers,
+      face buttons, dpad) with live update.
+- [x] `app/overview.js` Overview page: 4 tiles (session/launcher/battery/drive mode), pose tile,
+      auto card, launcher line chart, battery chart, drive meters, intake/feeder/flower meters,
+      gamepad card, alerts card; `WIDGETS` list + `hiddenWidgets()/saveHiddenWidgets()` (localStorage
+      `biobuzz.dashboard.hiddenWidgets`, event `biobuzz:layout`).
+- [ ] Remaining frontend (next): `field.js` page + start picker, `tuning.js`, `recorder.js` replay,
+      `logs.js`, `settingsPage.js` profiles/layout/export, `main.js` router/nav/hotkeys/palette/unlock.
+- [ ] Then build + install on hub, verify `/dashboard/api/state` etc via adb forward, browser test.
+- [ ] Alerts are currently embedded in Overview card + topbar pill; no separate Alerts tab (fixed tabs:
+      Overview, Tuning, Field, Recorder, Gamepad, Logs, Settings).
 
 ### 4. Field view — TODO
 - [ ] Download manual field diagram images and extract layout; write `app/field.js` with field
@@ -357,3 +384,9 @@ curl.exe -X POST http://127.0.0.1:8080/dashboard/api/unlock -H "Content-Type: ap
 - Branch commits: `f403465 add web dashboard plan`, `fc15f43 dashboard web server skeleton on
   port 8080`, next commit `dashboard telemetry, settings registry, recorder and profiles`.
 - Next: frontend shell + three.js vendoring attempt, then field research/images.
+
+### 2026-12-17 � checkpoint: frontend modules (work in progress)
+- Downloaded Three.js r169 from jsDelivr (unpkg 403) -> assets/web/vendor/three.module.min.js.
+- Wrote index.html, styles/app.css, app/{ui,store,charts,fielddata,field3d,field2d,alerts,gamepad,overview}.js.
+- Uncommitted WIP frontend files; next: field/tuning/recorder/logs/settings pages + main.js router, then build+install and test on hub.
+- Branch commit for this backup: plan update only.
