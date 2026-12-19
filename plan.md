@@ -343,6 +343,11 @@ curl.exe -X POST http://127.0.0.1:8080/dashboard/api/unlock -H "Content-Type: ap
 
 ## Update log (append every ~5 min)
 
+### 2026-12-19 — checkpoint: idle, awaiting review
+- No code changes since `5ed6892`; tree clean at `5ed6892`, in sync with `origin/web-dashboard`.
+- Next: user review + optional robot run, then merge to `master` (no force push).
+- Risks: approximate field element coords; no teleop Pinpoint pose; UI changes need APK reinstall.
+
 ### 2026-12-17 — checkpoint: all dashboard work committed
 - `6c6b097` pushed to `origin/web-dashboard`: frontend assets + vendored Three.js, `Api.java`/
   `Profiles.java` fixes, docs (`DASHBOARD.md`, `AGENTS.md`, `README.md`, `ARCHITECTURE.md`,
